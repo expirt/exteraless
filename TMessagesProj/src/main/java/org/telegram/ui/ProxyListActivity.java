@@ -50,6 +50,7 @@ import org.telegram.messenger.ProxyRotationController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import com.exteragram.messenger.proxy.TgWsProxyHelper;
+import com.exteragram.messenger.keepalive.KeepAliveHelper;
 import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -106,6 +107,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private int disableConditionsRow;
     private int tgWsToggleRow;
     private int tgWsSettingsRow;
+    private int keepAliveGrantRow;
     private int useProxyShadowRow;
     private int connectionsHeaderRow;
     private int proxyStartRow;
@@ -532,6 +534,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         listAdapter.notifyItemChanged(tgWsToggleRow);
                     }
                 });
+            } else if (position == keepAliveGrantRow) {
+                KeepAliveHelper.showDialog(getContext());
             } else if (position == rotationRow) {
                 SharedConfig.proxyRotationEnabled = !SharedConfig.proxyRotationEnabled;
                 TextCheckCell textCheckCell = (TextCheckCell) view;
@@ -695,6 +699,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         disableConditionsRow = rowCount++;
         tgWsToggleRow = rowCount++;
         tgWsSettingsRow = rowCount++;
+        keepAliveGrantRow = rowCount++;
         if (useProxySettings && SharedConfig.currentProxy != null && SharedConfig.proxyList.size() > 1 && IS_PROXY_ROTATION_AVAILABLE) {
             rotationRow = rowCount++;
             if (SharedConfig.proxyRotationEnabled) {
@@ -1017,6 +1022,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         textCell.setText(getString(R.string.AddProxy), deleteAllRow != -1);
                     } else if (position == tgWsSettingsRow) {
                         TgWsProxyHelper.bindConfigCell(textCell, mContext);
+                    } else if (position == keepAliveGrantRow) {
+                        KeepAliveHelper.bindSettingsCell(textCell, mContext);
                     } else if (position == deleteAllRow) {
                         ThemeBind.textColor(textCell.getTextView(), Theme.key_text_RedRegular);
                         textCell.setText(getString(R.string.DeleteAllProxies), false);
@@ -1121,7 +1128,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == tgWsToggleRow || position == tgWsSettingsRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == tgWsToggleRow || position == tgWsSettingsRow || position == keepAliveGrantRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -1195,6 +1202,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -12;
             } else if (position == tgWsSettingsRow) {
                 return -13;
+            } else if (position == keepAliveGrantRow) {
+                return -14;
             } else if (position >= proxyStartRow && position < proxyEndRow) {
                 return proxyList.get(position - proxyStartRow).hashCode();
             } else {
@@ -1206,7 +1215,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         public int getItemViewType(int position) {
             if (position == useProxyShadowRow || position == proxyShadowRow) {
                 return VIEW_TYPE_SHADOW;
-            } else if (position == proxyAddRow || position == deleteAllRow || position == tgWsSettingsRow) {
+            } else if (position == proxyAddRow || position == deleteAllRow || position == tgWsSettingsRow || position == keepAliveGrantRow) {
                 return VIEW_TYPE_TEXT_SETTING;
             } else if (position == useProxyRow || position == rotationRow || position == tgWsToggleRow) {
                 return VIEW_TYPE_TEXT_CHECK;
