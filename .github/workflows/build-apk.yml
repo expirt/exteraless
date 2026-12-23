@@ -44,13 +44,13 @@ jobs:
 
       - name: Decode local.properties
         env:
-          LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
+          LOCAL_PROPERTIES: ${{ secrets.fnrod }}
         run: |
           if [ -n "$LOCAL_PROPERTIES" ]; then
             echo "$LOCAL_PROPERTIES" | base64 -d > local.properties
             echo "Wrote local.properties"
           else
-            echo "WARNING: LOCAL_PROPERTIES secret is empty"
+            echo "WARNING: fnrod secret is empty"
           fi
 
       - name: Decode release keystore
@@ -67,8 +67,36 @@ jobs:
       - name: Build arm64-v8a APK
         run: ./gradlew assembleAfatRelease --no-daemon
 
+      - name: Sign APK with custom keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ ! -f TMessagesProj/release.keystore ]; then
+            echo "WARNING: TMessagesProj/release.keystore not found, skipping custom signing"
+            exit 0
+          fi
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          mkdir -p signed_apk
+          for APK in $(find TMessagesProj/build/outputs/apk -name "*.apk" ! -name "*-signed.apk"); do
+            BASE=$(basename "$APK" .apk)
+            "$ZIPALIGN" -f 4 "$APK" "signed_apk/${BASE}-aligned.apk"
+            "$APKSIGNER" sign \
+              --ks TMessagesProj/release.keystore \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass "env:KEYSTORE_PASSWORD" \
+              --key-pass "env:KEY_PASSWORD" \
+              --out "signed_apk/${BASE}-signed.apk" \
+              "signed_apk/${BASE}-aligned.apk"
+            "$APKSIGNER" verify --print-certs "signed_apk/${BASE}-signed.apk"
+          done
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: exteraless-notrusted-tgws-arm64
-          path: TMessagesProj/build/outputs/apk/**/*.apk
+          path: signed_apk/*-signed.apk
+          
