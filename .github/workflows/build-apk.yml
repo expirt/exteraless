@@ -43,16 +43,26 @@ jobs:
           cargo ndk -t arm64-v8a -o ../../TMessagesProj/src/main/jniLibs build --release
 
       - name: Decode local.properties
-        if: env.LOCAL_PROPERTIES != ''
         env:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-        run: echo "$LOCAL_PROPERTIES" | base64 -d > local.properties
+        run: |
+          if [ -n "$LOCAL_PROPERTIES" ]; then
+            echo "$LOCAL_PROPERTIES" | base64 -d > local.properties
+            echo "Wrote local.properties"
+          else
+            echo "WARNING: LOCAL_PROPERTIES secret is empty"
+          fi
 
       - name: Decode release keystore
-        if: env.RELEASE_KEYSTORE != ''
         env:
           RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
-        run: echo "$RELEASE_KEYSTORE" | base64 -d > TMessagesProj/release.keystore
+        run: |
+          if [ -n "$RELEASE_KEYSTORE" ]; then
+            echo "$RELEASE_KEYSTORE" | base64 -d > TMessagesProj/release.keystore
+            echo "Wrote TMessagesProj/release.keystore"
+          else
+            echo "WARNING: RELEASE_KEYSTORE secret is empty"
+          fi
 
       - name: Build arm64-v8a APK
         run: ./gradlew assembleAfatRelease --no-daemon
