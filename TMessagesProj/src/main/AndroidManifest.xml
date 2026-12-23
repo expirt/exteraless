@@ -1037,6 +1037,10 @@
                 tools:node="remove" />
         </provider>
 
+            <service
+            android:name="org.telegram.messenger.proxy.TgWsProxyService"
+            android:exported="false" />
+
     </application>
 
 </manifest>

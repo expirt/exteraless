@@ -1,19 +1,22 @@
-# TG WS Proxy — Final Overlay Package for exteraless
+# exteraless + TG WS Proxy (Ready-to-Push)
 
-## Contents
-- `TMessagesProj/src/main/java/org/telegram/messenger/proxy/TgWsProxyConfig.kt` — Persistent config (port, secret, WS domain, CF Worker domain).
-- `TMessagesProj/src/main/java/org/telegram/messenger/proxy/TgWsProxyService.kt` — Local TCP listener (`127.0.0.1:1443`) + OkHttp binary WebSocket relay + `SharedConfig`/`ConnectionsManager` auto-registration.
-- `TMessagesProj/src/main/java/org/telegram/messenger/proxy/TgWsProxyHelper.java` — Toggle cell helper + native Telegram `AlertDialog` settings modal (port, WS domain, CF Worker domain, regenerate secret).
-- `patches/integrate_tgws.py` — Auto-registers `TgWsProxyService` in `TMessagesProj/src/main/AndroidManifest.xml`.
-- `.github/workflows/build-apk.yml` — GitHub Actions CI workflow (`JDK 21`, `Python 3.11`, `nasm`, `arm64-v8a` APK).
+All files are already patched and in their exact repository paths.
 
-## Setup (4 steps)
-1. **Extract** this ZIP into the root of your cloned `exteraless` fork.
-2. **Patch the manifest:**
-   ```bash
-   python3 patches/integrate_tgws.py
-   ```
-3. **Add GitHub Actions Secrets** (`Settings -> Secrets and variables -> Actions`):
-   - `LOCAL_PROPERTIES`: base64-encoded `local.properties` (`TELEGRAM_APP_ID`, `TELEGRAM_APP_HASH`, and optional signing keys `KEYSTORE_PASS`, `ALIAS_NAME`, `ALIAS_PASS`).
-   - `RELEASE_KEYSTORE`: base64-encoded `TMessagesProj/release.keystore` (optional).
-4. **Hook into `ProxyListActivity.java`** (using `TgWsProxyHelper.bindToggleCell`, `TgWsProxyHelper.onToggleClicked`, `TgWsProxyHelper.bindConfigCell`, and `TgWsProxyHelper.showConfigDialog`), then commit and push to `main`.
+## 1. Extract
+Unzip `exteraless-tgws-ready.zip` directly into the root of your forked `exteraless` repo and overwrite `AndroidManifest.xml` and `ProxyListActivity.java` when prompted.
+
+## 2. Included Files
+- `TMessagesProj/src/main/AndroidManifest.xml` (patched with `TgWsProxyService`)
+- `TMessagesProj/src/main/java/org/telegram/ui/ProxyListActivity.java` (patched with **TG WS Proxy** toggle & settings rows)
+- `TMessagesProj/src/main/java/org/telegram/messenger/proxy/TgWsProxyConfig.kt`
+- `TMessagesProj/src/main/java/org/telegram/messenger/proxy/TgWsProxyService.kt`
+- `TMessagesProj/src/main/java/org/telegram/messenger/proxy/TgWsProxyHelper.java`
+- `.github/workflows/build-apk.yml`
+
+## 3. GitHub Actions Secrets
+In your GitHub repo (`Settings -> Secrets and variables -> Actions`), add:
+- `LOCAL_PROPERTIES`: base64-encoded `local.properties` containing `TELEGRAM_APP_ID`, `TELEGRAM_APP_HASH`, and optional signing keys (`KEYSTORE_PASS`, `ALIAS_NAME`, `ALIAS_PASS`).
+- `RELEASE_KEYSTORE`: base64-encoded `TMessagesProj/release.keystore` (optional).
+
+## 4. Push & Build
+Commit and push to `main` (or trigger **Build APK** manually from the **Actions** tab).
