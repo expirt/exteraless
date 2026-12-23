@@ -1,19 +1,18 @@
-name: Build APK
+name: Build APK (with Rust tg-ws-proxy)
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout with submodules
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
-          fetch-depth: 1
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -26,30 +25,40 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install native build tools
+      - name: Install system deps
         run: sudo apt-get update && sudo apt-get install -y nasm
 
-      - name: Write local.properties and keystore from secrets
+      - name: Set up Rust & cargo-ndk
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build libtgwsproxy.so (arm64-v8a)
+        working-directory: native/tgwsproxy
+        run: |
+          mkdir -p ../../TMessagesProj/src/main/jniLibs/arm64-v8a
+          cargo ndk -t arm64-v8a -o ../../TMessagesProj/src/main/jniLibs build --release
+
+      - name: Decode local.properties
+        if: env.LOCAL_PROPERTIES != ''
         env:
           LOCAL_PROPERTIES: ${{ secrets.LOCAL_PROPERTIES }}
-          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
-        run: |
-          if [ -n "$LOCAL_PROPERTIES" ]; then
-            echo "$LOCAL_PROPERTIES" | base64 -d > local.properties
-          fi
-          if [ -n "$RELEASE_KEYSTORE" ]; then
-            echo "$RELEASE_KEYSTORE" | base64 -d > TMessagesProj/release.keystore
-          fi
+        run: echo "$LOCAL_PROPERTIES" | base64 -d > local.properties
 
-      - name: Build arm64-v8a Release APK
+      - name: Decode release keystore
+        if: env.RELEASE_KEYSTORE != ''
         env:
-          NATIVE_TARGET: arm64-v8a
-        run: |
-          chmod +x gradlew
-          ./gradlew :TMessagesProj:assembleRelease --no-daemon
+          RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+        run: echo "$RELEASE_KEYSTORE" | base64 -d > TMessagesProj/release.keystore
 
-      - name: Upload APK
+      - name: Build arm64-v8a APK
+        run: ./gradlew assembleAfatRelease --no-daemon
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: exteraless-tgws-arm64
-          path: TMessagesProj/build/outputs/apk/release/*.apk
+          name: exteraless-notrusted-tgws-arm64
+          path: TMessagesProj/build/outputs/apk/**/*.apk

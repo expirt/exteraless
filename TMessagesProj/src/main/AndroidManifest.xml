@@ -1038,8 +1038,13 @@
         </provider>
 
             <service
-            android:name="org.telegram.messenger.proxy.TgWsProxyService"
-            android:exported="false" />
+            android:name="com.exteragram.messenger.proxy.TgWsProxyService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Local MTProto-to-WebSocket proxy relay" />
+        </service>
 
     </application>
 
