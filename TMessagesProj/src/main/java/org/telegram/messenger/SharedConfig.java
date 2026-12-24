@@ -1598,7 +1598,7 @@ public class SharedConfig {
             return;
         }
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-        final ProxySettings proxySettings = ProxySettings.fromSharedPreferences(preferences);
+        ProxySettings proxySettings = ProxySettings.fromSharedPreferences(preferences);
 
         proxyListLoaded = true;
         proxyList.clear();
@@ -1639,9 +1639,55 @@ public class SharedConfig {
             }
             data.cleanup();
         }
+        // Upgrade cleanup: remove old built-in 127.0.0.1:1443 SOCKS5/MTProto entry created by TgWsProxyHelper
+        String tgWsSecret = com.exteragram.messenger.proxy.TgWsProxyConfig.load(ApplicationLoader.applicationContext).getSecret();
+        boolean proxyListModified = false;
+        for (int i = proxyList.size() - 1; i >= 0; i--) {
+            ProxyInfo info = proxyList.get(i);
+            if (info != null && info.settings != null && info.settings.getType() != ProxySettings.Type.TG_WS
+                    && "127.0.0.1".equals(info.settings.getAddress())
+                    && (info.settings.getPort() == 1443 || (!TextUtils.isEmpty(tgWsSecret) && info.settings.getSecret().contains(tgWsSecret)))) {
+                if (currentProxy == info) {
+                    currentProxy = null;
+                }
+                proxyList.remove(i);
+                proxyListModified = true;
+            }
+        }
+        if (proxyListModified) {
+            saveProxyList();
+        }
+        if ("127.0.0.1".equals(proxySettings.getAddress()) && proxySettings.getType() != ProxySettings.Type.TG_WS
+                && (proxySettings.getPort() == 1443 || (!TextUtils.isEmpty(tgWsSecret) && proxySettings.getSecret().contains(tgWsSecret)))) {
+            if (preferences.getBoolean("proxy_enabled", false)) {
+                proxySettings = ProxySettings.builder()
+                        .setType(ProxySettings.Type.TG_WS)
+                        .setAddress("127.0.0.1")
+                        .setPort(proxySettings.getPort() > 0 ? proxySettings.getPort() : 1443)
+                        .setSecret(proxySettings.getSecret())
+                        .build();
+                SharedPreferences.Editor editor = preferences.edit();
+                proxySettings.toSharedPreferences(editor);
+                editor.apply();
+            } else {
+                preferences.edit()
+                        .remove("proxy_ip")
+                        .remove("proxy_port")
+                        .remove("proxy_user")
+                        .remove("proxy_pass")
+                        .remove("proxy_secret")
+                        .remove("proxy_type")
+                        .apply();
+                proxySettings = ProxySettings.EMPTY;
+            }
+        }
         if (currentProxy == null && proxySettings.isValid()) {
-            ProxyInfo info = currentProxy = new ProxyInfo(proxySettings);
-            proxyList.add(0, info);
+            if (proxySettings.getType() == ProxySettings.Type.TG_WS) {
+                currentProxy = new ProxyInfo(proxySettings);
+            } else {
+                ProxyInfo info = currentProxy = new ProxyInfo(proxySettings);
+                proxyList.add(0, info);
+            }
         }
     }
 

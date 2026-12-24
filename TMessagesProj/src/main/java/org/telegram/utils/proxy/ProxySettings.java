@@ -27,7 +27,8 @@ public final class ProxySettings {
     public enum Type {
         SOCKS5,
         MTPROTO,
-        WEB
+        WEB,
+        TG_WS
     }
 
     private final @NonNull Type type;
@@ -49,6 +50,11 @@ public final class ProxySettings {
         } else if (type == Type.MTPROTO) {
             secret = builder.secret;
             port = builder.port;
+            user = "";
+            password = "";
+        } else if (type == Type.TG_WS) {
+            secret = builder.secret;
+            port = builder.port > 0 ? builder.port : 1443;
             user = "";
             password = "";
         } else if (type == Type.SOCKS5) {
@@ -100,6 +106,9 @@ public final class ProxySettings {
     }
 
     public String getLink() {
+        if (type == Type.TG_WS) {
+            return "";
+        }
         StringBuilder url;
         switch (type) {
             case MTPROTO:
@@ -211,6 +220,12 @@ public final class ProxySettings {
                 editor.remove("proxy_port");
                 editor.remove("proxy_pass");
                 editor.remove("proxy_user");
+                break;
+            case TG_WS:
+                editor.putInt("proxy_port", port);
+                editor.putString("proxy_secret", secret);
+                editor.remove("proxy_user");
+                editor.remove("proxy_pass");
                 break;
         }
     }
@@ -523,6 +538,8 @@ public final class ProxySettings {
                 return 1;
             case WEB:
                 return 2;
+            case TG_WS:
+                return 3;
         }
         return 0;
     }
@@ -535,6 +552,8 @@ public final class ProxySettings {
                 return Type.MTPROTO;
             case 2:
                 return Type.WEB;
+            case 3:
+                return Type.TG_WS;
         }
         return Type.SOCKS5;
     }

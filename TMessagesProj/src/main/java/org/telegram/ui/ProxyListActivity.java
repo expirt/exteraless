@@ -49,7 +49,9 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.ProxyRotationController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
-import com.exteragram.messenger.proxy.TgWsProxyHelper;
+import com.exteragram.messenger.proxy.TgWsProxyBridge;
+import com.exteragram.messenger.proxy.TgWsProxyConfig;
+import org.telegram.utils.proxy.ProxySettings;
 import com.exteragram.messenger.keepalive.KeepAliveHelper;
 import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.tgnet.ConnectionsManager;
@@ -526,9 +528,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     }
                 }
             } else if (position == tgWsToggleRow) {
-                TgWsProxyHelper.onToggleClicked((TextCheckCell) view, getContext());
+                toggleTgWsProxy((TextCheckCell) view, getContext());
             } else if (position == tgWsSettingsRow) {
-                TgWsProxyHelper.showConfigDialog(getContext(), () -> {
+                showTgWsConfigDialog(getContext(), () -> {
                     if (listAdapter != null) {
                         listAdapter.notifyItemChanged(tgWsSettingsRow);
                         listAdapter.notifyItemChanged(tgWsToggleRow);
@@ -1021,7 +1023,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     if (position == proxyAddRow) {
                         textCell.setText(getString(R.string.AddProxy), deleteAllRow != -1);
                     } else if (position == tgWsSettingsRow) {
-                        TgWsProxyHelper.bindConfigCell(textCell, mContext);
+                        bindTgWsConfigCell(textCell, mContext);
                     } else if (position == keepAliveGrantRow) {
                         KeepAliveHelper.bindSettingsCell(textCell, mContext);
                     } else if (position == deleteAllRow) {
@@ -1045,7 +1047,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     if (position == useProxyRow) {
                         checkCell.setTextAndCheck(getString(R.string.UseProxySettings), useProxySettings, rotationRow != -1);
                     } else if (position == tgWsToggleRow) {
-                        TgWsProxyHelper.bindToggleCell(checkCell, mContext);
+                        bindTgWsToggleCell(checkCell, mContext);
                     } else if (position == rotationRow) {
                         checkCell.setTextAndCheck(getString(R.string.UseProxyRotation), SharedConfig.proxyRotationEnabled, true);
                     }
@@ -1102,7 +1104,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 if (position == useProxyRow) {
                     checkCell.setChecked(useProxySettings);
                 } else if (position == tgWsToggleRow) {
-                    TgWsProxyHelper.bindToggleCell(checkCell, mContext);
+                    bindTgWsToggleCell(checkCell, mContext);
                 } else if (position == rotationRow) {
                     checkCell.setChecked(SharedConfig.proxyRotationEnabled);
                 }
@@ -1285,5 +1287,167 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         keys.add(Theme.key_actionBarDefaultIcon);
         keys.add(Theme.key_actionBarDefault);
         keys.add(Theme.key_windowBackgroundWhite);
+    }
+
+    private static void bindTgWsToggleCell(TextCheckCell cell, Context context) {
+        TgWsProxyConfig cfg = TgWsProxyConfig.load(context);
+        boolean running = TgWsProxyBridge.getState() == TgWsProxyBridge.State.RUNNING;
+        int port = running && TgWsProxyBridge.getBoundPort() > 0 ? TgWsProxyBridge.getBoundPort() : cfg.getPort();
+        String sub = running ? (cfg.getBindIp() + ":" + port + " (Running)") : "Disabled";
+        cell.setTextAndValueAndCheck("TG WS Proxy", sub, running, true, true);
+    }
+
+    private static void bindTgWsConfigCell(TextSettingsCell cell, Context context) {
+        TgWsProxyConfig cfg = TgWsProxyConfig.load(context);
+        String summary = cfg.getCfProxyEnabled() ? "CF Proxy On" : "Direct WS";
+        cell.setTextAndValue("TG WS Proxy Settings", summary, true);
+    }
+
+    private static void toggleTgWsProxy(TextCheckCell cell, Context context) {
+        boolean currentlyRunning = TgWsProxyBridge.getState() == TgWsProxyBridge.State.RUNNING;
+        boolean enable = !currentlyRunning;
+        cell.setChecked(enable);
+        Context appCtx = context.getApplicationContext();
+
+        if (enable) {
+            TgWsProxyConfig cfg = TgWsProxyConfig.load(appCtx);
+            Utilities.globalQueue.postRunnable(() -> {
+                TgWsProxyBridge.StartResult res = TgWsProxyBridge.ensureStarted(appCtx, cfg, true);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (res.getOk()) {
+                        applyTgWsProxy(cfg.getBindIp(), res.getBoundPort(), res.getSecretWithPrefix());
+                    } else {
+                        cell.setChecked(false);
+                        String err = res.getError() != null ? res.getError() : "Failed to start libtgwsproxy";
+                        android.widget.Toast.makeText(appCtx, "TG WS Proxy error: " + err, android.widget.Toast.LENGTH_LONG).show();
+                    }
+                    bindTgWsToggleCell(cell, appCtx);
+                });
+            });
+        } else {
+            Utilities.globalQueue.postRunnable(() -> {
+                TgWsProxyBridge.stop(appCtx);
+                AndroidUtilities.runOnUIThread(() -> {
+                    SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
+                    editor.putBoolean("proxy_enabled", false);
+                    editor.apply();
+                    SharedConfig.currentProxy = null;
+                    ConnectionsManager.setProxySettings(false, null);
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
+                    bindTgWsToggleCell(cell, appCtx);
+                });
+            });
+        }
+    }
+
+    private static void applyTgWsProxy(String host, int port, String secretWithPrefix) {
+        ProxySettings settings = ProxySettings.builder()
+                .setType(ProxySettings.Type.TG_WS)
+                .setAddress(host)
+                .setPort(port)
+                .setSecret(secretWithPrefix)
+                .build();
+        SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
+        editor.putBoolean("proxy_enabled", true);
+        settings.toSharedPreferences(editor);
+        editor.apply();
+
+        SharedConfig.currentProxy = new SharedConfig.ProxyInfo(settings);
+        ConnectionsManager.setProxySettings(true, settings);
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
+    }
+
+    private static void showTgWsConfigDialog(Context context, Runnable onSaved) {
+        TgWsProxyConfig cfg = TgWsProxyConfig.load(context);
+        android.widget.LinearLayout layout = new android.widget.LinearLayout(context);
+        layout.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = AndroidUtilities.dp(20);
+        layout.setPadding(pad, AndroidUtilities.dp(12), pad, 0);
+
+        android.widget.EditText portInput = addTgWsField(context, layout, "Local Port", String.valueOf(cfg.getPort()), android.text.InputType.TYPE_CLASS_NUMBER);
+        android.widget.EditText cfDomainInput = addTgWsField(context, layout, "Custom CF Domains (optional)", cfg.getCustomCfDomains(), android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.EditText workerInput = addTgWsField(context, layout, "CF Worker Domains (optional)", cfg.getCfWorkerDomains(), android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.EditText fakeTlsInput = addTgWsField(context, layout, "Fake TLS Domain (optional)", cfg.getFakeTlsDomain(), android.text.InputType.TYPE_CLASS_TEXT);
+        android.widget.EditText dcIpsInput = addTgWsField(context, layout, "DC IPs override (e.g. 2:149.154.167.220)", cfg.getDcIps(), android.text.InputType.TYPE_CLASS_TEXT);
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(context);
+        scroll.addView(layout);
+
+        new android.app.AlertDialog.Builder(context)
+                .setTitle("TG WS Proxy Settings")
+                .setView(scroll)
+                .setPositiveButton("Save", (d, w) -> {
+                    int port = cfg.getPort();
+                    try {
+                        port = Integer.parseInt(portInput.getText().toString().trim());
+                    } catch (Exception ignored) {}
+                    TgWsProxyConfig updated = new TgWsProxyConfig(
+                            cfg.getBindIp(),
+                            port,
+                            cfg.getAutoPortFallback(),
+                            cfg.getSecret(),
+                            cfg.getPoolSize(),
+                            cfg.getBufferSizeKb(),
+                            cfg.getCfProxyEnabled(),
+                            cfg.getCfProxyPriority(),
+                            cfDomainInput.getText().toString().trim(),
+                            workerInput.getText().toString().trim(),
+                            fakeTlsInput.getText().toString().trim(),
+                            cfg.getDisableSecure(),
+                            cfg.getForceTestDc(),
+                            cfg.getProxyProtocol(),
+                            dcIpsInput.getText().toString().trim(),
+                            cfg.getVerbose()
+                    ).sanitized();
+                    TgWsProxyConfig.save(context, updated);
+                    if (TgWsProxyBridge.getState() == TgWsProxyBridge.State.RUNNING) {
+                        Utilities.globalQueue.postRunnable(() -> {
+                            TgWsProxyBridge.StartResult res = TgWsProxyBridge.reconfigure(context.getApplicationContext(), updated);
+                            if (res.getOk()) {
+                                AndroidUtilities.runOnUIThread(() ->
+                                        applyTgWsProxy(updated.getBindIp(), res.getBoundPort(), res.getSecretWithPrefix()));
+                            }
+                        });
+                    }
+                    if (onSaved != null) onSaved.run();
+                })
+                .setNeutralButton("New Secret", (d, w) -> {
+                    TgWsProxyConfig updated = new TgWsProxyConfig(
+                            cfg.getBindIp(),
+                            cfg.getPort(),
+                            cfg.getAutoPortFallback(),
+                            TgWsProxyConfig.generateRandomSecret(),
+                            cfg.getPoolSize(),
+                            cfg.getBufferSizeKb(),
+                            cfg.getCfProxyEnabled(),
+                            cfg.getCfProxyPriority(),
+                            cfg.getCustomCfDomains(),
+                            cfg.getCfWorkerDomains(),
+                            cfg.getFakeTlsDomain(),
+                            cfg.getDisableSecure(),
+                            cfg.getForceTestDc(),
+                            cfg.getProxyProtocol(),
+                            cfg.getDcIps(),
+                            cfg.getVerbose()
+                    ).sanitized();
+                    TgWsProxyConfig.save(context, updated);
+                    android.widget.Toast.makeText(context, "New secret generated", android.widget.Toast.LENGTH_SHORT).show();
+                    if (onSaved != null) onSaved.run();
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private static android.widget.EditText addTgWsField(Context context, android.widget.LinearLayout parent, String label, String value, int inputType) {
+        android.widget.TextView tv = new android.widget.TextView(context);
+        tv.setText(label);
+        tv.setPadding(0, AndroidUtilities.dp(8), 0, AndroidUtilities.dp(2));
+        parent.addView(tv);
+        android.widget.EditText et = new android.widget.EditText(context);
+        et.setInputType(inputType);
+        et.setText(value);
+        et.setSingleLine(true);
+        parent.addView(et);
+        return et;
     }
 }
