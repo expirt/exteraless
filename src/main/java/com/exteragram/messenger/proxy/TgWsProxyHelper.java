@@ -2,7 +2,6 @@ package com.exteragram.messenger.proxy;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.text.InputType;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -19,8 +18,6 @@ import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.utils.proxy.ProxySettings;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
 
 public final class TgWsProxyHelper {
 
@@ -74,34 +71,14 @@ public final class TgWsProxyHelper {
     }
 
     public static void applyProxyToTelegram(Context context, String host, int port, String secretWithPrefix) {
-        ProxySettings settings = buildMtprotoSettings(host, port, secretWithPrefix);
-        if (settings != null) {
-            ConnectionsManager.setProxySettings(true, settings);
-        }
+        ProxySettings settings = ProxySettings.builder()
+                .setType(ProxySettings.Type.MTPROTO)
+                .setAddress(host)
+                .setPort(port)
+                .setSecret(secretWithPrefix)
+                .build();
+        ConnectionsManager.setProxySettings(true, settings);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
-    }
-
-    /**
-     * Builds a ProxySettings instance for MTProto without writing to Telegram's
-     * global proxy SharedPreferences, keeping TG WS Proxy separate from the
-     * Connections list.
-     */
-    private static ProxySettings buildMtprotoSettings(String host, int port, String secret) {
-        // 1. Try (String, int, String, String, String)
-        try {
-            Constructor<ProxySettings> c = ProxySettings.class.getConstructor(
-                    String.class, int.class, String.class, String.class, String.class);
-            return c.newInstance(host, port, "", "", secret);
-        } catch (Throwable ignored) {}
-
-        // 2. Try (String, int, String)
-        try {
-            Constructor<ProxySettings> c = ProxySettings.class.getConstructor(
-                    String.class, int.class, String.class);
-            return c.newInstance(host, port, secret);
-        } catch (Throwable ignored) {}
-
-        return null;
     }
 
     public static void showConfigDialog(Context context, Runnable onSaved) {
