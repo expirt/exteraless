@@ -51,6 +51,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import com.exteragram.messenger.proxy.TgWsProxyBridge;
 import com.exteragram.messenger.proxy.TgWsProxyConfig;
+import org.telegram.messenger.Utilities;
 import org.telegram.utils.proxy.ProxySettings;
 import com.exteragram.messenger.keepalive.KeepAliveHelper;
 import org.telegram.utils.proxy.ProxySettings;
