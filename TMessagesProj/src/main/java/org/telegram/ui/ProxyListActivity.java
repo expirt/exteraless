@@ -51,6 +51,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import com.exteragram.messenger.proxy.TgWsProxyBridge;
 import com.exteragram.messenger.proxy.TgWsProxyConfig;
+import com.exteragram.messenger.proxy.TgWsProxySettingsActivity;
 import org.telegram.messenger.Utilities;
 import org.telegram.utils.proxy.ProxySettings;
 import com.exteragram.messenger.keepalive.KeepAliveHelper;
@@ -531,12 +532,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             } else if (position == tgWsToggleRow) {
                 toggleTgWsProxy((TextCheckCell) view, getContext());
             } else if (position == tgWsSettingsRow) {
-                showTgWsConfigDialog(getContext(), () -> {
-                    if (listAdapter != null) {
-                        listAdapter.notifyItemChanged(tgWsSettingsRow);
-                        listAdapter.notifyItemChanged(tgWsToggleRow);
-                    }
-                });
+                presentFragment(new TgWsProxySettingsActivity());
             } else if (position == keepAliveGrantRow) {
                 KeepAliveHelper.showDialog(getContext());
             } else if (position == rotationRow) {
