@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Untele: Icon Packs -->
+    <!-- Telegator: Icon Packs -->
     <string name="IconPacks">Icon Packs</string>
     <string name="IconPacksBuiltInHeader">Built-in Packs</string>
     <string name="IconPacksBaseCredits">Licenses: Solar Icon Set (CC BY 4.0) and Remix Icon (Apache 2.0).</string>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Строки экрана «Chats» раздела Untele. -->
+<!-- Строки экрана «Chats» раздела Telegator. -->
 <resources>
     <string name="OEChatsStickerTime">Time on Stickers</string>
     <string name="OEChatsStickerTimeSide">On the Side</string>
@@ -167,8 +167,8 @@
     <string name="OEInlineDocPercent">Percentages and Shorthands</string>
     <string name="OEInlineTapToCopy">Tap an example to copy it.</string>
     <string name="OEChatsInlineMathAnnouncement">Result: %1$s</string>
-    <string name="OELocalPremiumInfo">Local only; premium emoji render in Untele and compatible clients.</string>
-    <string name="OELocalPremiumEmojiHint">You don\'t have **Telegram Premium**, so this emoji is sent as a link: only users of **Untele** and clients that support this will see it.</string>
+    <string name="OELocalPremiumInfo">Local only; premium emoji render in Telegator and compatible clients.</string>
+    <string name="OELocalPremiumEmojiHint">You don\'t have **Telegram Premium**, so this emoji is sent as a link: only users of **Telegator** and clients that support this will see it.</string>
     <string name="OEChatsSections">Sections</string>
     <string name="OEChatsMenus">Menus and Buttons</string>
     <string name="OEChatsMedia">Media and Camera</string>

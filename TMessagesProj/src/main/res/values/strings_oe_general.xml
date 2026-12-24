@@ -62,7 +62,7 @@
     <string name="OEGeneralImportEtgDone">Settings imported: %1$d</string>
     <string name="OEGeneralResetSettings">Reset Settings</string>
     <string name="OEGeneralResetSettingsInfo">All settings will be reset to their default values, and the app will restart.</string>
-    <string name="OEGeneralResetSettingsDone">Untele preferences have been reset.</string>
+    <string name="OEGeneralResetSettingsDone">Telegator preferences have been reset.</string>
     <string name="DeepLFormalityDefault">Tone: as it comes</string>
     <string name="DeepLFormalityInformal">Tone: informal</string>
     <string name="DeepLFormalityFormal">Tone: formal</string>
@@ -95,7 +95,7 @@
     <string name="OEGeneralMapPreview">Location previews</string>
     <string name="OEGeneralMapDriftingFix">Fix map drifting</string>
     <string name="OEGeneralMapDriftingFixInfo">For mainland China</string>
-    <string name="OECrashTitle">Untele crashed</string>
+    <string name="OECrashTitle">Telegator crashed</string>
     <string name="OEGeneralNetworkHeader">Network and Storage</string>
     <string name="OEGeneralDnsOverHttps" translatable="false">DNS over HTTPS</string>
     <string name="OEPrivacyFalseBottom">False Bottom</string>
@@ -111,7 +111,7 @@
     <string name="CloudConfigIncludeApiKeysDesc">Sync AI and translation keys.</string>
     <string name="OECloudTitle">Cloud</string>
     <string name="OECloudHeroTitle">Cloud Sync</string>
-    <string name="OECloudHeroText">Sync Untele settings across your devices via Telegram.</string>
+    <string name="OECloudHeroText">Sync Telegator settings across your devices via Telegram.</string>
     <string name="OECloudStatus">Status</string>
     <string name="OECloudLocal">This device</string>
     <string name="OECloudRemote">Cloud</string>
@@ -159,7 +159,7 @@
     <string name="OEAyuSaveInArchived">Save in archived chats</string>
     <string name="OEAyuDatabaseExport">Export database</string>
     <string name="OEAyuDatabaseImport">Import database</string>
-    <string name="OEAyuDatabaseImportInfo">Deleted and edited messages from this file will be added to the ones already saved. Exports from Untele and AyuGram are supported. Media from another app may be unavailable.</string>
+    <string name="OEAyuDatabaseImportInfo">Deleted and edited messages from this file will be added to the ones already saved. Exports from Telegator and AyuGram are supported. Media from another app may be unavailable.</string>
     <string name="OEAyuDatabaseImportDone">Messages added: %1$d</string>
     <string name="OEAyuDatabaseImportFailed">Couldn\'t import this file</string>
     <string name="OEAyuRegexReversed">Reversed</string>
@@ -181,7 +181,7 @@
     <string name="OEUpdaterAllReleases">All releases on GitHub</string>
     <string name="OELiteFollowSystemSaver">Follow system battery saver</string>
     <string name="OELiteFollowSystemSaverInfo">Power saving turns on together with the system battery saver.</string>
-    <string name="OEUnknownSettingsOption">There is no such option in Untele settings.</string>
+    <string name="OEUnknownSettingsOption">There is no such option in Telegator settings.</string>
     <string name="OEQrNotFoundInImage">No QR code found in this image</string>
     <string name="OEClearIncompleteDownloads">Clear Incomplete Downloads</string>
     <string name="OEClearIncompleteDownloadsTitle">Clear incomplete downloads?</string>

@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/logo.png" width="112" alt="Untele">
+<img src="assets/logo.png" width="112" alt="Telegator">
 
-# Untele
+# Telegator
 
 Открытый Telegram-клиент для Android с системой разрешений для плагинов.
 
-[![Releases](https://img.shields.io/github/v/release/Untele/Untele?include_prereleases&label=release&color=2CA5E0)](https://github.com/Untele/Untele/releases)
-[![Telegram](https://img.shields.io/badge/Telegram-@Untele-2CA5E0?logo=telegram&logoColor=white)](https://t.me/Untele)
+[![Releases](https://img.shields.io/github/v/release/Telegator/Telegator?include_prereleases&label=release&color=2CA5E0)](https://github.com/Telegator/Telegator/releases)
+[![Telegram](https://img.shields.io/badge/Telegram-@Telegator-2CA5E0?logo=telegram&logoColor=white)](https://t.me/Telegator)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 [English](README.md) · **Русский** · [Сборка](BUILDING.md)
@@ -16,14 +16,14 @@
 
 ---
 
-Построен на базе **Telegram для Android 13.4.6** (форк [NagramX](https://github.com/risin42/NagramX)). Пакет: `com.Untele.app`. Только 64-битные устройства (`arm64-v8a`, `x86_64`), Android 7.0+.
+Построен на базе **Telegram для Android 13.4.6** (форк [NagramX](https://github.com/risin42/NagramX)). Пакет: `com.Telegator.app`. Только 64-битные устройства (`arm64-v8a`, `x86_64`), Android 7.0+.
 
-Сборки выходят в [GitHub Releases](https://github.com/Untele/Untele/releases) и канале [@Untele](https://t.me/Untele). Баги и предложения — в [Issues](https://github.com/Untele/Untele/issues).
+Сборки выходят в [GitHub Releases](https://github.com/Telegator/Telegator/releases) и канале [@Telegator](https://t.me/Telegator). Баги и предложения — в [Issues](https://github.com/Telegator/Telegator/issues).
 
 ## Возможности
 
 **Плагины**
-- Среда Python 3.11 (своя сборка [Chaquopy](https://github.com/Untele/chaquopy)) с поддержкой `.plugin` (совместимы с exteraGram), архивов `.elyx`/`.eaf`, DEX-плагинов и хуков Java-методов (Xposed API).
+- Среда Python 3.11 (своя сборка [Chaquopy](https://github.com/Telegator/chaquopy)) с поддержкой `.plugin` (совместимы с exteraGram), архивов `.elyx`/`.eaf`, DEX-плагинов и хуков Java-методов (Xposed API).
 - Модель разрешений: сеть, файлы, чтение и отправка сообщений, интенты, настройки, хуки и нативные библиотеки настраиваются отдельно для каждого плагина и видны при установке.
 - Журнал активности, экспорт и импорт плагинов с настройками, отключение падающих плагинов и автоматический безопасный режим при сбоях запуска.
 

@@ -43,7 +43,7 @@
     <string name="OEGeneralImportEtgDone">已导入设置：%1$d 项</string>
     <string name="OEGeneralResetSettings">重置设置</string>
     <string name="OEGeneralResetSettingsInfo">所有设置都将恢复为默认值，应用将重新启动。</string>
-    <string name="OEGeneralResetSettingsDone">Untele 设置已重置。</string>
+    <string name="OEGeneralResetSettingsDone">Telegator 设置已重置。</string>
     <string name="DeepLFormalityDefault">语气：随原文</string>
     <string name="DeepLFormalityInformal">语气：非正式</string>
     <string name="DeepLFormalityFormal">语气：正式</string>
@@ -76,7 +76,7 @@
     <string name="OEGeneralMapDriftingFixInfo">适用于中国大陆地区</string>
     <string name="OEGeneralNoBlurMedia">不模糊剧透媒体</string>
     <string name="OEGeneralNoBlurMediaInfo">同时显示被隐藏的敏感内容。</string>
-    <string name="OECrashTitle">Untele 已崩溃</string>
+    <string name="OECrashTitle">Telegator 已崩溃</string>
     <string name="OEGeneralNetworkHeader">网络与存储</string>
     <string name="OEPrivacyFalseBottom">私密空间</string>
     <string name="OEPrivacyFalseBottomShowIn">在“%1$s”中显示</string>
@@ -109,7 +109,7 @@
     <string name="OEAyuSaveInArchived">在已归档的聊天中保存</string>
     <string name="OEAyuDatabaseExport">导出数据库</string>
     <string name="OEAyuDatabaseImport">导入数据库</string>
-    <string name="OEAyuDatabaseImportInfo">此文件中被删除和编辑的消息将添加到已保存的消息中。支持 Untele 和 AyuGram 的导出文件。来自其他应用的媒体可能无法打开。</string>
+    <string name="OEAyuDatabaseImportInfo">此文件中被删除和编辑的消息将添加到已保存的消息中。支持 Telegator 和 AyuGram 的导出文件。来自其他应用的媒体可能无法打开。</string>
     <string name="OEAyuDatabaseImportDone">已添加消息：%1$d</string>
     <string name="OEAyuDatabaseImportFailed">无法导入此文件</string>
     <string name="OEAyuRegexReversed">反向</string>
@@ -131,7 +131,7 @@
     <string name="OEUpdaterAllReleases">GitHub 上的所有版本</string>
     <string name="OELiteFollowSystemSaver">跟随系统省电模式</string>
     <string name="OELiteFollowSystemSaverInfo">开启系统省电模式时，自动开启省电模式。</string>
-    <string name="OEUnknownSettingsOption">Untele 设置中没有这个选项。</string>
+    <string name="OEUnknownSettingsOption">Telegator 设置中没有这个选项。</string>
     <string name="AskBeforeOpeningStory">打开动态前询问</string>
     <string name="AskBeforeOpeningStoryInfo">可选择以幽灵模式查看、正常查看或取消打开。</string>
     <string name="AskBeforeOpeningStoryTitle">打开动态？</string>
@@ -143,7 +143,7 @@
     <string name="CloudConfigIncludeApiKeysDesc">同步 AI 和翻译服务的 API 密钥。</string>
     <string name="OECloudTitle">云同步</string>
     <string name="OECloudHeroTitle">云端同步</string>
-    <string name="OECloudHeroText">通过 Telegram 在你的设备间同步 Untele 设置。</string>
+    <string name="OECloudHeroText">通过 Telegram 在你的设备间同步 Telegator 设置。</string>
     <string name="OECloudStatus">状态</string>
     <string name="OECloudLocal">本设备</string>
     <string name="OECloudRemote">云端</string>
