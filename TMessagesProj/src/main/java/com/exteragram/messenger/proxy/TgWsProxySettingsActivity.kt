@@ -457,9 +457,6 @@ class TgWsProxySettingsActivity :
                     .build()
             )
             SharedConfig.currentProxy = info
-            val ed = prefs.edit()
-            info.settings.toSharedPreferences(ed)
-            ed.apply()
             MessagesController.getGlobalMainSettings().edit().apply {
                 info.settings.toSharedPreferences(this)
                 putBoolean("proxy_enabled", true)
