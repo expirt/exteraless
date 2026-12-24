@@ -1646,7 +1646,9 @@ public class SharedConfig {
             ProxyInfo info = proxyList.get(i);
             if (info != null && info.settings != null && info.settings.getType() != ProxySettings.Type.TG_WS
                     && "127.0.0.1".equals(info.settings.getAddress())
-                    && (info.settings.getPort() == 1443 || (!TextUtils.isEmpty(tgWsSecret) && info.settings.getSecret().contains(tgWsSecret)))) {
+                    && info.settings.getPort() == 1443
+                    && !TextUtils.isEmpty(tgWsSecret)
+                    && info.settings.getSecret().contains(tgWsSecret)) {
                 if (currentProxy == info) {
                     currentProxy = null;
                 }
@@ -1658,7 +1660,9 @@ public class SharedConfig {
             saveProxyList();
         }
         if ("127.0.0.1".equals(proxySettings.getAddress()) && proxySettings.getType() != ProxySettings.Type.TG_WS
-                && (proxySettings.getPort() == 1443 || (!TextUtils.isEmpty(tgWsSecret) && proxySettings.getSecret().contains(tgWsSecret)))) {
+                && proxySettings.getPort() == 1443
+                && !TextUtils.isEmpty(tgWsSecret)
+                && proxySettings.getSecret().contains(tgWsSecret)) {
             if (preferences.getBoolean("proxy_enabled", false)) {
                 proxySettings = ProxySettings.builder()
                         .setType(ProxySettings.Type.TG_WS)
