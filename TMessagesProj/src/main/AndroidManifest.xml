@@ -1040,7 +1040,8 @@
             <service
             android:name="com.exteragram.messenger.proxy.TgWsProxyService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Local MTProto-to-WebSocket proxy relay" />

@@ -193,8 +193,27 @@ class TgWsProxyService : Service() {
 
     private fun syncActiveTgWsProxyIfSelected(result: TgWsProxyBridge.StartResult) {
         try {
-            val cfg = TgWsProxyConfig.load(this)
-            TgWsProxyHelper.applyProxyToTelegram(this, cfg.bindIp, result.boundPort, result.secretWithPrefix)
+            val prefs = MessagesController.getGlobalMainSettings()
+            val enabled = prefs.getBoolean("proxy_enabled", false)
+            val current = ProxySettings.fromSharedPreferences(prefs)
+            if (enabled && current.type == ProxySettings.Type.TG_WS) {
+                val cfg = TgWsProxyConfig.load(this)
+                val updated = ProxySettings.builder()
+                    .setType(ProxySettings.Type.TG_WS)
+                    .setAddress(cfg.bindIp)
+                    .setPort(result.boundPort)
+                    .setSecret(result.secretWithPrefix)
+                    .build()
+                val editor = prefs.edit()
+                updated.toSharedPreferences(editor)
+                editor.apply()
+                SharedConfig.currentProxy = SharedConfig.ProxyInfo(updated)
+                ConnectionsManager.setProxySettings(true, updated)
+                AndroidUtilities.runOnUIThread {
+                    NotificationCenter.getGlobalInstance()
+                        .postNotificationName(NotificationCenter.proxySettingsChanged)
+                }
+            }
         } catch (t: Throwable) {
             FileLog.e("TgWsProxyService: failed to sync restarted proxy", t)
         }

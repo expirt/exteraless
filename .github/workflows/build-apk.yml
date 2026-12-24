@@ -2,7 +2,7 @@ name: Build APK (with Rust tg-ws-proxy)
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, fix/tgws-proxy ]
   workflow_dispatch:
 
 jobs:
