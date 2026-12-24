@@ -47,7 +47,7 @@ jobs:
           LOCAL_PROPERTIES: ${{ secrets.fnrod }}
         run: |
           if [ -n "$LOCAL_PROPERTIES" ]; then
-            echo "$LOCAL_PROPERTIES" | base64 -d > local.properties
+            echo "$LOCAL_PROPERTIES" | tr -d '[:space:]' | base64 -d > local.properties
             echo "Wrote local.properties"
           else
             echo "WARNING: fnrod secret is empty"
@@ -58,8 +58,8 @@ jobs:
           RELEASE_KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
         run: |
           if [ -n "$RELEASE_KEYSTORE" ]; then
-            echo "$RELEASE_KEYSTORE" | base64 -d > TMessagesProj/release.keystore
-            echo "Wrote TMessagesProj/release.keystore"
+            echo "$RELEASE_KEYSTORE" | tr -d '[:space:]' | base64 -d > TMessagesProj/release.keystore
+            ls -lh TMessagesProj/release.keystore
           else
             echo "WARNING: RELEASE_KEYSTORE secret is empty"
           fi
@@ -89,21 +89,42 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ ! -f TMessagesProj/release.keystore ]; then
-            echo "WARNING: TMessagesProj/release.keystore not found, skipping custom signing"
-            exit 0
+            echo "ERROR: TMessagesProj/release.keystore not found"
+            exit 1
           fi
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "ERROR: KEYSTORE_PASSWORD secret is empty"
+            exit 1
+          fi
+
+          # Check keystore readability
+          keytool -list -keystore TMessagesProj/release.keystore -storepass "$KEYSTORE_PASSWORD"
+
+          # Auto-detect alias if KEY_ALIAS secret is empty
+          ALIAS="$KEY_ALIAS"
+          if [ -z "$ALIAS" ]; then
+            ALIAS=$(keytool -list -keystore TMessagesProj/release.keystore -storepass "$KEYSTORE_PASSWORD" | awk -F',' '/PrivateKeyEntry/ {print $1}' | head -n 1)
+            echo "KEY_ALIAS secret was empty; auto-detected alias: $ALIAS"
+          fi
+          if [ -z "$ALIAS" ]; then
+            echo "ERROR: Could not determine keystore alias"
+            exit 1
+          fi
+
+          KEY_PASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           ZIPALIGN="$BUILD_TOOLS/zipalign"
           APKSIGNER="$BUILD_TOOLS/apksigner"
+
           mkdir -p signed_apk
           for APK in $(find TMessagesProj/build/outputs/apk -name "*.apk" ! -name "*-signed.apk"); do
             BASE=$(basename "$APK" .apk)
             "$ZIPALIGN" -f 4 "$APK" "signed_apk/${BASE}-aligned.apk"
             "$APKSIGNER" sign \
               --ks TMessagesProj/release.keystore \
-              --ks-key-alias "$KEY_ALIAS" \
-              --ks-pass "env:KEYSTORE_PASSWORD" \
-              --key-pass "env:KEY_PASSWORD" \
+              --ks-key-alias "$ALIAS" \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --key-pass "pass:$KEY_PASS" \
               --out "signed_apk/${BASE}-signed.apk" \
               "signed_apk/${BASE}-aligned.apk"
             "$APKSIGNER" verify --print-certs "signed_apk/${BASE}-signed.apk"
@@ -112,6 +133,5 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: exteraless-notrusted-tgws-arm64
+          name: untele-arm64-signed
           path: signed_apk/*-signed.apk
-          
