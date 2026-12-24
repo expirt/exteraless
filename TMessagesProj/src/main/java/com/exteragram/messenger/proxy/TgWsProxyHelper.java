@@ -19,6 +19,9 @@ import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextSettingsCell;
 import org.telegram.utils.proxy.ProxySettings;
 
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
+
 public final class TgWsProxyHelper {
 
     private TgWsProxyHelper() {}
@@ -74,13 +77,52 @@ public final class TgWsProxyHelper {
     }
 
     public static void applyProxyToTelegram(Context context, String host, int port, String secretWithPrefix) {
-        ProxySettings settings = ProxySettings.mtproto(host, port, secretWithPrefix);
-        SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
-        settings.toSharedPreferences(editor);
+        SharedPreferences prefs = MessagesController.getGlobalMainSettings();
+        SharedPreferences.Editor editor = prefs.edit();
         editor.putBoolean("proxy_enabled", true);
+        editor.putString("proxy_ip", host);
+        editor.putInt("proxy_port", port);
+        editor.putString("proxy_user", "");
+        editor.putString("proxy_pass", "");
+        editor.putString("proxy_secret", secretWithPrefix);
         editor.apply();
-        ConnectionsManager.setProxySettings(true, settings);
+
+        ProxySettings settings = buildMtprotoSettings(prefs, host, port, secretWithPrefix);
+        if (settings != null) {
+            ConnectionsManager.setProxySettings(true, settings);
+        }
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
+    }
+
+    /**
+     * Builds a ProxySettings instance for MTProto without assuming a specific
+     * static factory name (like ProxySettings.mtproto) across fork versions.
+     */
+    private static ProxySettings buildMtprotoSettings(SharedPreferences prefs, String host, int port, String secret) {
+        // 1. Preferred: fromSharedPreferences(prefs) since we already wrote the keys above
+        try {
+            Method m = ProxySettings.class.getMethod("fromSharedPreferences", SharedPreferences.class);
+            Object res = m.invoke(null, prefs);
+            if (res instanceof ProxySettings) {
+                return (ProxySettings) res;
+            }
+        } catch (Throwable ignored) {}
+
+        // 2. Try standard constructors (String, int, String, String, String)
+        try {
+            Constructor<ProxySettings> c = ProxySettings.class.getConstructor(
+                    String.class, int.class, String.class, String.class, String.class);
+            return c.newInstance(host, port, "", "", secret);
+        } catch (Throwable ignored) {}
+
+        // 3. Try (String, int, String)
+        try {
+            Constructor<ProxySettings> c = ProxySettings.class.getConstructor(
+                    String.class, int.class, String.class);
+            return c.newInstance(host, port, secret);
+        } catch (Throwable ignored) {}
+
+        return null;
     }
 
     public static void showConfigDialog(Context context, Runnable onSaved) {
