@@ -60,6 +60,7 @@ jobs:
           if [ -n "$RELEASE_KEYSTORE" ]; then
             echo "$RELEASE_KEYSTORE" | tr -d '[:space:]' | base64 -d > TMessagesProj/release.keystore
             ls -lh TMessagesProj/release.keystore
+            file TMessagesProj/release.keystore || true
           else
             echo "WARNING: RELEASE_KEYSTORE secret is empty"
           fi
@@ -82,7 +83,7 @@ jobs:
           echo "Selected Gradle task: :TMessagesProj:$TARGET"
           ./gradlew ":TMessagesProj:$TARGET" --no-daemon
 
-      - name: Sign APK with custom keystore
+      - name: Sign APK with custom keystore (supports BKS, PKCS12, JKS)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -97,13 +98,63 @@ jobs:
             exit 1
           fi
 
-          # Check keystore readability
-          keytool -list -keystore TMessagesProj/release.keystore -storepass "$KEYSTORE_PASSWORD"
+          # Download BouncyCastle provider so keytool can read BKS keystores
+          BC_JAR="/tmp/bcprov.jar"
+          curl -sSL "https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk18on/1.78.1/bcprov-jdk18on-1.78.1.jar" -o "$BC_JAR"
+
+          KS_PATH="TMessagesProj/release.keystore"
+          KS_TYPE=""
+          BC_ARGS=""
+
+          if keytool -list -storetype PKCS12 -keystore "$KS_PATH" -storepass "$KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+            KS_TYPE="PKCS12"
+          elif keytool -list -storetype JKS -keystore "$KS_PATH" -storepass "$KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+            KS_TYPE="JKS"
+          elif keytool -list -storetype BKS \
+            -provider org.bouncycastle.jce.provider.BouncyCastleProvider \
+            -providerpath "$BC_JAR" \
+            -keystore "$KS_PATH" \
+            -storepass "$KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+            echo "Detected BKS keystore — converting to temporary PKCS12 for apksigner..."
+            BC_ARGS="-provider org.bouncycastle.jce.provider.BouncyCastleProvider -providerpath $BC_JAR"
+            ALIAS_SRC="$KEY_ALIAS"
+            if [ -z "$ALIAS_SRC" ]; then
+              ALIAS_SRC=$(keytool -list -storetype BKS $BC_ARGS -keystore "$KS_PATH" -storepass "$KEYSTORE_PASSWORD" | awk -F',' '/PrivateKeyEntry/ {print $1}' | head -n 1)
+            fi
+            KEY_PASS_SRC="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            keytool -importkeystore \
+              -srckeystore "$KS_PATH" \
+              -srcstoretype BKS \
+              -srcstorepass "$KEYSTORE_PASSWORD" \
+              -srckeypass "$KEY_PASS_SRC" \
+              -srcalias "$ALIAS_SRC" \
+              -provider org.bouncycastle.jce.provider.BouncyCastleProvider \
+              -providerpath "$BC_JAR" \
+              -destkeystore /tmp/converted.p12 \
+              -deststoretype PKCS12 \
+              -deststorepass "$KEYSTORE_PASSWORD" \
+              -destkeypass "$KEY_PASS_SRC" \
+              -destalias "$ALIAS_SRC" \
+              -noprompt
+            KS_PATH="/tmp/converted.p12"
+            KS_TYPE="PKCS12"
+            KEY_ALIAS="$ALIAS_SRC"
+          else
+            echo "ERROR: Keystore could not be opened as PKCS12, JKS, or BKS."
+            echo "Double-check KEYSTORE_PASSWORD, KEY_ALIAS, and that RELEASE_KEYSTORE is valid base64."
+            keytool -list -storetype BKS \
+              -provider org.bouncycastle.jce.provider.BouncyCastleProvider \
+              -providerpath "$BC_JAR" \
+              -keystore "$KS_PATH" \
+              -storepass "$KEYSTORE_PASSWORD" || true
+            exit 1
+          fi
+          echo "Using keystore type: $KS_TYPE ($KS_PATH)"
 
           # Auto-detect alias if KEY_ALIAS secret is empty
           ALIAS="$KEY_ALIAS"
           if [ -z "$ALIAS" ]; then
-            ALIAS=$(keytool -list -keystore TMessagesProj/release.keystore -storepass "$KEYSTORE_PASSWORD" | awk -F',' '/PrivateKeyEntry/ {print $1}' | head -n 1)
+            ALIAS=$(keytool -list -storetype "$KS_TYPE" -keystore "$KS_PATH" -storepass "$KEYSTORE_PASSWORD" | awk -F',' '/PrivateKeyEntry/ {print $1}' | head -n 1)
             echo "KEY_ALIAS secret was empty; auto-detected alias: $ALIAS"
           fi
           if [ -z "$ALIAS" ]; then
@@ -121,7 +172,8 @@ jobs:
             BASE=$(basename "$APK" .apk)
             "$ZIPALIGN" -f 4 "$APK" "signed_apk/${BASE}-aligned.apk"
             "$APKSIGNER" sign \
-              --ks TMessagesProj/release.keystore \
+              --ks "$KS_PATH" \
+              --ks-type "$KS_TYPE" \
               --ks-key-alias "$ALIAS" \
               --ks-pass "pass:$KEYSTORE_PASSWORD" \
               --key-pass "pass:$KEY_PASS" \
