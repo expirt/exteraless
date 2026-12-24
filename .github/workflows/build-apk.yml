@@ -65,7 +65,22 @@ jobs:
           fi
 
       - name: Build arm64-v8a APK
-        run: ./gradlew assembleAfatRelease --no-daemon
+        run: |
+          chmod +x gradlew
+          TASKS=$(./gradlew :TMessagesProj:tasks --all --no-daemon | awk '{print $1}' | grep -E '^assemble.*Release$' | sort -u)
+          echo "Available release assemble tasks:"
+          echo "$TASKS"
+          TARGET=$(echo "$TASKS" | grep -iE 'arm64|v8a' | head -n 1 || true)
+          if [ -z "$TARGET" ]; then
+            TARGET=$(echo "$TASKS" | head -n 1 || true)
+          fi
+          if [ -z "$TARGET" ]; then
+            echo "ERROR: No assemble*Release task found in :TMessagesProj"
+            ./gradlew tasks --no-daemon
+            exit 1
+          fi
+          echo "Selected Gradle task: :TMessagesProj:$TARGET"
+          ./gradlew ":TMessagesProj:$TARGET" --no-daemon
 
       - name: Sign APK with custom keystore
         env:
