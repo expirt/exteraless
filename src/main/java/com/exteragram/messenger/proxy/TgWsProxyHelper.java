@@ -42,15 +42,12 @@ public final class TgWsProxyHelper {
         boolean enable = !currentlyRunning;
         cell.setChecked(enable);
         Context appCtx = context.getApplicationContext();
-        TgWsDebugLog.init(appCtx);
-        TgWsDebugLog.log("Helper.onToggleClicked enable=" + enable + " currentlyRunning=" + currentlyRunning);
 
         if (enable) {
             TgWsProxyConfig cfg = TgWsProxyConfig.load(appCtx);
             Utilities.globalQueue.postRunnable(() -> {
                 TgWsProxyBridge.StartResult res = TgWsProxyBridge.ensureStarted(appCtx, cfg, true);
                 AndroidUtilities.runOnUIThread(() -> {
-                    TgWsDebugLog.log("Helper.ensureStarted ok=" + res.getOk() + " port=" + res.getBoundPort() + " err=" + res.getError());
                     if (res.getOk()) {
                         applyProxyToTelegram(appCtx, cfg.getBindIp(), res.getBoundPort(), res.getSecretWithPrefix());
                     } else {
@@ -65,7 +62,6 @@ public final class TgWsProxyHelper {
             Utilities.globalQueue.postRunnable(() -> {
                 TgWsProxyBridge.stop(appCtx);
                 AndroidUtilities.runOnUIThread(() -> {
-                    TgWsDebugLog.log("Helper.onToggleClicked DISABLING via ConnectionsManager.setProxySettings(false, null)");
                     ConnectionsManager.setProxySettings(false, null);
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
                     bindToggleCell(cell, appCtx);
@@ -75,15 +71,12 @@ public final class TgWsProxyHelper {
     }
 
     public static void applyProxyToTelegram(Context context, String host, int port, String secretWithPrefix) {
-        TgWsDebugLog.init(context);
-        TgWsDebugLog.logWithStack("Helper.applyProxyToTelegram host=" + host + " port=" + port + " secretLen=" + (secretWithPrefix != null ? secretWithPrefix.length() : -1));
         ProxySettings settings = ProxySettings.builder()
-                .setType(ProxySettings.Type.MTPROTO)
+                .setType(ProxySettings.Type.TG_WS)
                 .setAddress(host)
                 .setPort(port)
                 .setSecret(secretWithPrefix)
                 .build();
-        TgWsDebugLog.log("Helper built ProxySettings type=" + settings.getType() + " valid=" + settings.isValid());
         ConnectionsManager.setProxySettings(true, settings);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
     }
