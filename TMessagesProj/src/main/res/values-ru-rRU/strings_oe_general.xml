@@ -58,7 +58,7 @@
     <string name="OEGeneralImportEtgDone">Импортировано настроек: %1$d</string>
     <string name="OEGeneralResetSettings">Сброс настроек</string>
     <string name="OEGeneralResetSettingsInfo">Все настройки вернутся к значениям по умолчанию, приложение перезапустится.</string>
-    <string name="OEGeneralResetSettingsDone">Настройки exteraless сброшены.</string>
+    <string name="OEGeneralResetSettingsDone">Настройки Untele сброшены.</string>
     <string name="DeepLFormalityDefault">Тон: как есть</string>
     <string name="DeepLFormalityInformal">Тон: неформальный</string>
     <string name="DeepLFormalityFormal">Тон: формальный</string>
@@ -93,7 +93,7 @@
     <string name="OEGeneralMapPreview">Превью локаций</string>
     <string name="OEGeneralMapDriftingFix">Исправлять смещение карты</string>
     <string name="OEGeneralMapDriftingFixInfo">Для материкового Китая</string>
-    <string name="OECrashTitle">exteraless аварийно завершился</string>
+    <string name="OECrashTitle">Untele аварийно завершился</string>
     <string name="OEGeneralNetworkHeader">Сеть и хранилище</string>
     <string name="OEPrivacyFalseBottom">Двойное дно</string>
     <string name="OEPrivacyFalseBottomShowIn">Показывать в разделе «%1$s»</string>
@@ -108,7 +108,7 @@
     <string name="CloudConfigIncludeApiKeysDesc">Включая ключи ИИ и переводчиков.</string>
     <string name="OECloudTitle">Облако</string>
     <string name="OECloudHeroTitle">Облачная синхронизация</string>
-    <string name="OECloudHeroText">Синхронизируйте настройки exteraless между устройствами через Telegram.</string>
+    <string name="OECloudHeroText">Синхронизируйте настройки Untele между устройствами через Telegram.</string>
     <string name="OECloudStatus">Состояние</string>
     <string name="OECloudLocal">Это устройство</string>
     <string name="OECloudRemote">Облако</string>
@@ -156,7 +156,7 @@
     <string name="OEAyuSaveInArchived">Сохранять в архивных чатах</string>
     <string name="OEAyuDatabaseExport">Экспорт базы</string>
     <string name="OEAyuDatabaseImport">Импорт базы</string>
-    <string name="OEAyuDatabaseImportInfo">Удалённые и изменённые сообщения из файла добавятся к уже сохранённым. Подходят выгрузки exteraless и AyuGram. Медиа из другого приложения могут не открыться.</string>
+    <string name="OEAyuDatabaseImportInfo">Удалённые и изменённые сообщения из файла добавятся к уже сохранённым. Подходят выгрузки Untele и AyuGram. Медиа из другого приложения могут не открыться.</string>
     <string name="OEAyuDatabaseImportDone">Добавлено сообщений: %1$d</string>
     <string name="OEAyuDatabaseImportFailed">Не удалось импортировать файл</string>
     <string name="OEAyuRegexReversed">Обратный</string>
@@ -178,7 +178,7 @@
     <string name="OEUpdaterAllReleases">Все релизы на GitHub</string>
     <string name="OELiteFollowSystemSaver">Как в системе</string>
     <string name="OELiteFollowSystemSaverInfo">Энергосбережение включается вместе с системным режимом экономии заряда.</string>
-    <string name="OEUnknownSettingsOption">В настройках exteraless нет такой опции.</string>
+    <string name="OEUnknownSettingsOption">В настройках Untele нет такой опции.</string>
     <string name="OEQrNotFoundInImage">QR-код на изображении не найден</string>
     <string name="OEClearIncompleteDownloads">Очистить недокачанные файлы</string>
     <string name="OEClearIncompleteDownloadsTitle">Очистить недокачанные файлы?</string>

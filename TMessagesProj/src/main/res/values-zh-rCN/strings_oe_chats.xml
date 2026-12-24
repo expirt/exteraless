@@ -157,8 +157,8 @@
     <string name="OEInlineDocArithmetic">算术与函数</string>
     <string name="OEInlineDocPercent">百分比与简写</string>
     <string name="OEInlineTapToCopy">点按示例即可复制。</string>
-    <string name="OELocalPremiumInfo">高级表情会以链接形式发送，exteraless 及其他支持此功能的客户端会将其显示为真正的表情。其他 Premium 功能仅在此设备上生效。</string>
-    <string name="OELocalPremiumEmojiHint">你没有 **Telegram Premium**，因此此表情会以链接形式发送：只有 **exteraless** 及支持此功能的客户端用户能看到它。</string>
+    <string name="OELocalPremiumInfo">高级表情会以链接形式发送，Untele 及其他支持此功能的客户端会将其显示为真正的表情。其他 Premium 功能仅在此设备上生效。</string>
+    <string name="OELocalPremiumEmojiHint">你没有 **Telegram Premium**，因此此表情会以链接形式发送：只有 **Untele** 及支持此功能的客户端用户能看到它。</string>
     <string name="OEChatsSections">分区</string>
     <string name="OEChatsMenus">菜单和按钮</string>
     <string name="OEChatsMedia">媒体和相机</string>

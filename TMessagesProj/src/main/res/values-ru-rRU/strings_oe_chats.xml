@@ -164,8 +164,8 @@
     <string name="OEInlineDocPercent">Проценты и сокращения</string>
     <string name="OEInlineTapToCopy">Нажмите на пример, чтобы скопировать его.</string>
     <string name="OEChatsInlineMathAnnouncement">Результат: %1$s</string>
-    <string name="OELocalPremiumInfo">Работает локально; премиум-эмодзи отображаются в exteraless и совместимых клиентах.</string>
-    <string name="OELocalPremiumEmojiHint">У вас нет **Telegram Premium**, поэтому эмодзи уйдёт ссылкой: увидят его только пользователи **exteraless** и клиентов, поддерживающих это.</string>
+    <string name="OELocalPremiumInfo">Работает локально; премиум-эмодзи отображаются в Untele и совместимых клиентах.</string>
+    <string name="OELocalPremiumEmojiHint">У вас нет **Telegram Premium**, поэтому эмодзи уйдёт ссылкой: увидят его только пользователи **Untele** и клиентов, поддерживающих это.</string>
     <string name="OEChatsSections">Разделы</string>
     <string name="OEChatsMenus">Меню и кнопки</string>
     <string name="OEChatsMedia">Медиа и камера</string>

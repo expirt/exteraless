@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="assets/logo.png" width="112" alt="exteraless">
+<img src="assets/logo.png" width="112" alt="Untele">
 
-# exteraless
+# Untele
 
 Open-source Telegram client for Android with a permission-gated plugin runtime.
 
-[![Releases](https://img.shields.io/github/v/release/exteraless/exteraless?include_prereleases&label=release&color=2CA5E0)](https://github.com/exteraless/exteraless/releases)
-[![Telegram](https://img.shields.io/badge/Telegram-@exteraless-2CA5E0?logo=telegram&logoColor=white)](https://t.me/exteraless)
+[![Releases](https://img.shields.io/github/v/release/Untele/Untele?include_prereleases&label=release&color=2CA5E0)](https://github.com/Untele/Untele/releases)
+[![Telegram](https://img.shields.io/badge/Telegram-@Untele-2CA5E0?logo=telegram&logoColor=white)](https://t.me/Untele)
 [![License](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 **English** · [Русский](README.ru.md) · [Building](BUILDING.md)
@@ -16,14 +16,14 @@ Open-source Telegram client for Android with a permission-gated plugin runtime.
 
 ---
 
-Built on **Telegram for Android 13.4.6** (forked from [NagramX](https://github.com/risin42/NagramX)). Package: `com.exteraless.app`. Targets 64-bit devices (`arm64-v8a`, `x86_64`) on Android 7.0+.
+Built on **Telegram for Android 13.4.6** (forked from [NagramX](https://github.com/risin42/NagramX)). Package: `com.Untele.app`. Targets 64-bit devices (`arm64-v8a`, `x86_64`) on Android 7.0+.
 
-Download APKs from [GitHub Releases](https://github.com/exteraless/exteraless/releases) or [@exteraless](https://t.me/exteraless). Report bugs or request features in [Issues](https://github.com/exteraless/exteraless/issues).
+Download APKs from [GitHub Releases](https://github.com/Untele/Untele/releases) or [@Untele](https://t.me/Untele). Report bugs or request features in [Issues](https://github.com/Untele/Untele/issues).
 
 ## Highlights
 
 **Plugins**
-- Python 3.11 runtime (custom [Chaquopy](https://github.com/exteraless/chaquopy) build) supporting `.plugin` (exteraGram-compatible), `.elyx`/`.eaf` archives, DEX plugins, and Java method hooks (Xposed API).
+- Python 3.11 runtime (custom [Chaquopy](https://github.com/Untele/chaquopy) build) supporting `.plugin` (exteraGram-compatible), `.elyx`/`.eaf` archives, DEX plugins, and Java method hooks (Xposed API).
 - Per-plugin permission model covering network, storage, reading/sending messages, intents, settings, hooks, and native libraries, reviewed on the install sheet.
 - Activity log, plugin+settings export/import, crash watchdog, and automatic safe mode after repeated startup crashes.
 
