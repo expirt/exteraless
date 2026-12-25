@@ -23,6 +23,7 @@ import androidx.annotation.Keep;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextSettingsCell;
 
 import java.io.BufferedReader;
@@ -66,10 +67,12 @@ public final class KeepAliveHelper {
         TextView desc = new TextView(context);
         desc.setText("Runs background keep-alive exemptions via Shizuku (uid=2000 shell) to help survive Doze, App Standby, OEM battery killers, and phantom process limits.");
         desc.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        desc.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
         root.addView(desc);
 
         CheckBox cbListener = new CheckBox(context);
         cbListener.setText("Grant notification listener access");
+        cbListener.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         cbListener.setChecked(true); // Default ON
         LinearLayout.LayoutParams cbParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -78,6 +81,7 @@ public final class KeepAliveHelper {
 
         CheckBox cbPhantom = new CheckBox(context);
         cbPhantom.setText("Disable phantom process killer (global)");
+        cbPhantom.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         cbPhantom.setChecked(false); // Default OFF
         root.addView(cbPhantom, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -85,6 +89,7 @@ public final class KeepAliveHelper {
         TextView dhizukuStatus = new TextView(context);
         dhizukuStatus.setText("Dhizuku (Notifications only): " + DhizukuNotificationHelper.getStatusSummary(context));
         dhizukuStatus.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        dhizukuStatus.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
         LinearLayout.LayoutParams dsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dsParams.topMargin = AndroidUtilities.dp(10);
@@ -102,6 +107,7 @@ public final class KeepAliveHelper {
         logView.setTextIsSelectable(true);
         logView.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
         logView.setBackgroundColor(0x18000000);
+        logView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         logView.setText("Ready. Tap Apply to run commands.");
 
         ScrollView logScroll = new ScrollView(context);

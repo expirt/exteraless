@@ -157,23 +157,33 @@ public class OmniBackupActivity extends BaseFragment {
         int pad = AndroidUtilities.dp(20);
         layout.setPadding(pad, AndroidUtilities.dp(12), pad, AndroidUtilities.dp(4));
 
+        int textColor = Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider());
+        int hintColor = Theme.getColor(Theme.key_dialogTextHint, getResourceProvider());
+        int subColor = Theme.getColor(Theme.key_dialogTextGray3, getResourceProvider());
+
         TextView warn = new TextView(activity);
         warn.setText("Always password-encrypted. Never uploaded automatically. Media is optional (default OFF).");
         warn.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        warn.setTextColor(subColor);
         layout.addView(warn);
 
         EditText pass = new EditText(activity);
         pass.setHint("Password (min 8 characters)");
+        pass.setTextColor(textColor);
+        pass.setHintTextColor(hintColor);
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         layout.addView(pass);
 
         EditText confirm = new EditText(activity);
         confirm.setHint("Confirm password");
+        confirm.setTextColor(textColor);
+        confirm.setHintTextColor(hintColor);
         confirm.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         layout.addView(confirm);
 
         CheckBox mediaCb = new CheckBox(activity);
         mediaCb.setText("Include media files (larger backup)");
+        mediaCb.setTextColor(textColor);
         mediaCb.setChecked(false);
         layout.addView(mediaCb);
 
@@ -236,6 +246,8 @@ public class OmniBackupActivity extends BaseFragment {
 
         EditText pass = new EditText(activity);
         pass.setHint("Backup password");
+        pass.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, fragment.getResourceProvider()));
+        pass.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, fragment.getResourceProvider()));
         pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         layout.addView(pass);
 
