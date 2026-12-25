@@ -856,7 +856,6 @@ public class OpenExteraGeneralActivity extends BaseNekoSettingsActivity {
                                         : R.string.OEGeneralBatteryOptimizationOn), true);
                     } else if (position == keepAliveGrantRow) {
                         com.exteragram.messenger.keepalive.KeepAliveHelper.bindSettingsCell(cell, getParentActivity());
-                        cell.setNeedDivider(glyphRow != -1);
                     } else if (position == savePathRow) {
                         String path = NekoConfig.customSavePath.String();
                         cell.setTextAndValue(getString(R.string.OEGeneralSavePath),

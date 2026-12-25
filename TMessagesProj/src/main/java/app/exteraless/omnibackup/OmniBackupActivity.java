@@ -270,12 +270,13 @@ public class OmniBackupActivity extends BaseFragment {
                                         .setPositiveButton(LocaleController.getString(R.string.OK), null)
                                         .show();
                             } else {
-                                new AlertDialog.Builder(activity, fragment.getResourceProvider())
+                                AlertDialog restartDialog = new AlertDialog.Builder(activity, fragment.getResourceProvider())
                                         .setTitle("Verified — Restart to Apply")
                                         .setMessage("Verified " + finalSr.fileCount + " files (" + (finalSr.stagedBytes / 1024) + " KB).\n\nTelegator will restart now and swap the data before tgnet, databases, or preferences load.")
-                                        .setCancelable(false)
                                         .setPositiveButton("Restart Now", (d2, w2) -> OmniBackupManager.restartApp(activity))
-                                        .show();
+                                        .create();
+                                restartDialog.setCanCancel(false);
+                                restartDialog.show();
                             }
                         });
                     });

@@ -1206,7 +1206,6 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                         updateRepeatNotifications = false;
                     } else if (position == keepAliveGrantRow) {
                         com.exteragram.messenger.keepalive.KeepAliveHelper.bindSettingsCell(textCell, getParentActivity());
-                        textCell.setNeedDivider(false);
                     }
                     break;
                 }
