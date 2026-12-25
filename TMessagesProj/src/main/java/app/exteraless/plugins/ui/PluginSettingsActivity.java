@@ -134,6 +134,7 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
                                                     int[] index, String[] owners) {
         PluginSettingsActivity fragment = new PluginSettingsActivity();
         fragment.pluginId = pluginId;
+        fragment.plugin = PluginsController.getInstance().getPlugin(pluginId);
         fragment.subPageJson = json;
         fragment.createSubFragmentCallback = json;
         fragment.subPageTitle = title;
@@ -455,6 +456,10 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
             String resolved = resolveSubPageJson();
             if (resolved != null) {
                 subPageJson = resolved;
+            } else if (subPageJson == null) {
+                FileLog.e("PluginSettingsActivity: could not resolve sub_page for " + pluginId
+                        + " title=" + subPageTitle
+                        + " index=" + java.util.Arrays.toString(subPageIndex));
             }
             return subPageJson;
         }
@@ -832,6 +837,12 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
         }
         JSONObject row = rowOf(item);
         if (row == null) {
+            // Support exteraGram's plugin navigation idiom where custom views construct
+            // a UItem + CustomSetting/TextSetting (with link_alias or create_sub_fragment)
+            // and invoke fragment.onClick(item, view, 0, 0f, 0f) directly.
+            if (item != null && tryHandleUnmappedExteraClick(item)) {
+                return;
+            }
             return;
         }
         String type = row.optString("type");
@@ -888,6 +899,68 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
                 break;
             }
         }
+    }
+
+    private boolean tryHandleUnmappedExteraClick(UItem item) {
+        try {
+            if (item.object instanceof app.exteraless.plugins.models.SettingItem) {
+                app.exteraless.plugins.models.SettingItem si = (app.exteraless.plugins.models.SettingItem) item.object;
+                String alias = si.getLinkAlias();
+                if (!TextUtils.isEmpty(alias)) {
+                    String title = item.text != null ? item.text.toString() : getTitle();
+                    if (openSubPageByAlias(alias, title)) {
+                        return true;
+                    }
+                }
+            }
+            if (item.text != null) {
+                String rootJson = PluginsController.getInstance().getPluginSettingsJson(pluginId);
+                if (rootJson != null && !"null".equals(rootJson)) {
+                    JSONArray array = new JSONArray(rootJson);
+                    String targetTitle = item.text.toString();
+                    for (int i = 0; i < array.length(); i++) {
+                        JSONObject obj = array.optJSONObject(i);
+                        if (obj != null && obj.optJSONArray("sub_page") != null
+                                && targetTitle.equals(obj.optString("text"))) {
+                            presentFragment(newSubPage(pluginId, obj.optJSONArray("sub_page").toString(),
+                                    targetTitle, new int[]{i}, new String[]{subPageOwner(obj)}));
+                            return true;
+                        }
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            FileLog.e("PluginSettingsActivity: unmapped click fallback failed for " + pluginId, t);
+        }
+        return false;
+    }
+
+    public boolean openSubPageByAlias(String alias, String title) {
+        if (TextUtils.isEmpty(alias) || TextUtils.isEmpty(pluginId)) {
+            return false;
+        }
+        String rootJson = PluginsController.getInstance().getPluginSettingsJson(pluginId);
+        if (rootJson == null || "null".equals(rootJson)) {
+            return false;
+        }
+        try {
+            JSONArray array = new JSONArray(rootJson);
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject obj = array.optJSONObject(i);
+                if (obj != null && alias.equals(optNonEmpty(obj, "link_alias"))) {
+                    JSONArray sub = obj.optJSONArray("sub_page");
+                    if (sub != null) {
+                        String pageTitle = !TextUtils.isEmpty(title) ? title : obj.optString("text");
+                        presentFragment(newSubPage(pluginId, sub.toString(), pageTitle,
+                                new int[]{i}, new String[]{subPageOwner(obj)}));
+                        return true;
+                    }
+                }
+            }
+        } catch (JSONException e) {
+            FileLog.e("PluginSettingsActivity: openSubPageByAlias failed for " + alias, e);
+        }
+        return false;
     }
 
     private void refreshItems() {
