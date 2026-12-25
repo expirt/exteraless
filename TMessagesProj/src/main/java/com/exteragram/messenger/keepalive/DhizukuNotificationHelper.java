@@ -56,6 +56,9 @@ public final class DhizukuNotificationHelper {
     }
 
     public static boolean init(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return false;
+        }
         try {
             return Dhizuku.init(context.getApplicationContext());
         } catch (Throwable t) {

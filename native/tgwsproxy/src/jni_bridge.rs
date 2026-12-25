@@ -308,3 +308,33 @@ pub extern "system" fn Java_com_exteragram_messenger_nativecore_NotRustedNative_
         0
     }
 }
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_exteraless_plugins_catalog_NativePluginVerifier_nativePluginVerifyFile(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    expected_hex: JString,
+    max_bytes: jni::sys::jlong,
+) -> jstring {
+    let p = jstring_to_string(&mut env, path);
+    let exp = jstring_to_string(&mut env, expected_hex);
+    let max = if max_bytes > 0 { max_bytes as u64 } else { 0 };
+    let res = crate::plugin_verify_native::verify_file_sha256(&p, &exp, max);
+    string_to_jstring(&mut env, &res)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_exteraless_plugins_catalog_NativePluginVerifier_nativePluginInspectArchive(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    max_entries: jint,
+    max_total_bytes: jni::sys::jlong,
+) -> jstring {
+    let p = jstring_to_string(&mut env, path);
+    let me = if max_entries > 0 { max_entries as usize } else { 0 };
+    let mb = if max_total_bytes > 0 { max_total_bytes as u64 } else { 0 };
+    let res = crate::plugin_verify_native::inspect_archive(&p, me, mb);
+    string_to_jstring(&mut env, &res)
+}
