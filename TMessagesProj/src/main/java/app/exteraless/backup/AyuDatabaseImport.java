@@ -23,6 +23,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
+import org.json.JSONObject;
 import org.telegram.ui.Components.BulletinFactory;
 
 import java.io.File;
@@ -52,6 +53,41 @@ public final class AyuDatabaseImport {
     private static final String LAST_SEEN = "LastSeenEntity";
     private static final String AYUGRAM_LAST_SEEN = "SpyLastSeen";
     private static final Map<String, String> READ_ALIASES = Collections.singletonMap("date", "entityCreateDate");
+
+    private static final long MAX_IMPORT_BYTES = 1024L * 1024L * 1024L; // 1 GiB
+
+    public static final class ImportStats {
+        public int sourceVersion;
+        public int deleted;
+        public int edited;
+        public int reactions;
+        public int deletedDialogs;
+        public int reads;
+        public int contentsReads;
+        public int lastSeen;
+        public boolean replaced;
+        public long elapsedMs;
+
+        public int totalMessages() {
+            return deleted + edited;
+        }
+
+        public String toSummary() {
+            StringBuilder sb = new StringBuilder();
+            sb.append(replaced ? "Mode: Replace\n" : "Mode: Merge\n");
+            if (sourceVersion > 0) {
+                sb.append("Source schema: v").append(sourceVersion).append("\n");
+            }
+            sb.append("Deleted messages: ").append(deleted).append("\n");
+            sb.append("Edited messages: ").append(edited).append("\n");
+            sb.append("Reactions: ").append(reactions).append("\n");
+            sb.append("Deleted dialogs: ").append(deletedDialogs).append("\n");
+            sb.append("Read dates: ").append(reads + contentsReads).append("\n");
+            sb.append("Last seen entries: ").append(lastSeen).append("\n");
+            sb.append("Time: ").append(elapsedMs).append(" ms");
+            return sb.toString();
+        }
+    }
 
     private AyuDatabaseImport() {
     }
@@ -130,21 +166,31 @@ public final class AyuDatabaseImport {
             return;
         }
         if (!temporary) {
-            AlertUtil.showConfirm(activity,
-                    getString(R.string.OEAyuDatabaseImport),
-                    getString(R.string.OEAyuDatabaseImportInfo),
-                    R.drawable.msg_download,
-                    getString(R.string.Import),
-                    false,
-                    () -> run(fragment, file, false));
+            BottomBuilder builder = new BottomBuilder(activity);
+            builder.addTitle(getString(R.string.OEAyuDatabaseImport), getString(R.string.OEAyuDatabaseImportInfo));
+            builder.addItem("Merge with existing", R.drawable.msg_download, false, cell -> {
+                run(fragment, file, false, false);
+                return Unit.INSTANCE;
+            });
+            builder.addItem("Replace existing", R.drawable.msg_delete, true, cell -> {
+                run(fragment, file, false, true);
+                return Unit.INSTANCE;
+            });
+            builder.addCancelItem();
+            builder.show();
             return;
         }
         boolean[] started = new boolean[1];
         BottomBuilder builder = new BottomBuilder(activity);
         builder.addTitle(getString(R.string.OEAyuDatabaseImport), getString(R.string.OEAyuDatabaseImportInfo));
-        builder.addItem(getString(R.string.Import), R.drawable.msg_download, false, cell -> {
+        builder.addItem("Merge with existing", R.drawable.msg_download, false, cell -> {
             started[0] = true;
-            run(fragment, file, true);
+            run(fragment, file, true, false);
+            return Unit.INSTANCE;
+        });
+        builder.addItem("Replace existing", R.drawable.msg_delete, true, cell -> {
+            started[0] = true;
+            run(fragment, file, true, true);
             return Unit.INSTANCE;
         });
         builder.addCancelItem();
@@ -163,7 +209,7 @@ public final class AyuDatabaseImport {
         }));
     }
 
-    private static void run(BaseFragment fragment, File file, boolean temporary) {
+    private static void run(BaseFragment fragment, File file, boolean temporary, boolean replaceExisting) {
         Activity activity = fragment.getParentActivity();
         if (activity == null) {
             if (temporary) {
@@ -175,32 +221,67 @@ public final class AyuDatabaseImport {
         progressDialog.setCanCancel(false);
         progressDialog.show();
         AyuMessagesController.getIoQueue().postRunnable(() -> {
-            int added;
+            ImportStats stats = null;
+            String error = null;
             try {
-                added = merge(file, temporary);
+                stats = merge(file, temporary, replaceExisting);
             } catch (Exception e) {
                 FileLog.e(e);
-                added = -1;
+                error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
             }
             if (temporary) {
                 file.delete();
             }
-            final int result = added;
+            final ImportStats finalStats = stats;
+            final String finalError = error;
             AndroidUtilities.runOnUIThread(() -> {
                 dismissSafely(progressDialog);
-                if (fragment.getParentActivity() == null) {
+                Activity parent = fragment.getParentActivity();
+                if (parent == null) {
                     return;
                 }
-                if (result < 0) {
-                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, getString(R.string.OEAyuDatabaseImportFailed)).show();
+                if (finalStats == null) {
+                    String msg = finalError != null
+                            ? getString(R.string.OEAyuDatabaseImportFailed) + ": " + finalError
+                            : getString(R.string.OEAyuDatabaseImportFailed);
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, msg).show();
                 } else {
-                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.done, LocaleController.formatString(R.string.OEAyuDatabaseImportDone, result)).show();
+                    BulletinFactory.of(fragment).createSimpleBulletin(
+                            R.raw.done,
+                            LocaleController.formatString(R.string.OEAyuDatabaseImportDone, finalStats.totalMessages())
+                    ).show();
+                    new AlertDialog.Builder(parent, fragment.getResourceProvider())
+                            .setTitle("Import Summary")
+                            .setMessage(finalStats.toSummary())
+                            .setPositiveButton(getString(R.string.OK), null)
+                            .show();
                 }
             });
         });
     }
 
-    private static int merge(File file, boolean staged) throws IOException {
+    /**
+     * Imports any valid AyuGram SQLite schema (including v21..v27 and newer v28..v39+)
+     * via dynamic column intersection without altering Telegator's Room v27 schema.
+     */
+    private static ImportStats merge(File file, boolean staged, boolean replaceExisting) throws IOException {
+        long startNs = System.nanoTime();
+        ImportStats stats = new ImportStats();
+        stats.replaced = replaceExisting;
+
+        // Constant-RAM Rust SQLite header & size check before staging
+        String hdrJson = NativeAyuDbHelper.inspectSqliteFile(file.getAbsolutePath(), MAX_IMPORT_BYTES);
+        if (hdrJson != null) {
+            try {
+                JSONObject hdr = new JSONObject(hdrJson);
+                if (!hdr.optBoolean("ok", false)) {
+                    throw new IOException(hdr.optString("error", "Invalid SQLite file"));
+                }
+                stats.sourceVersion = hdr.optInt("user_version", 0);
+            } catch (org.json.JSONException ignored) {
+            }
+        }
+
         File copy;
         if (staged) {
             copy = file;
@@ -214,6 +295,9 @@ public final class AyuDatabaseImport {
             if (!source.isDatabaseIntegrityOk()) {
                 throw new IOException("Database integrity check failed");
             }
+            if (stats.sourceVersion <= 0) {
+                stats.sourceVersion = source.getVersion();
+            }
             if (!hasTable(source, DELETED) && !hasTable(source, EDITED)) {
                 throw new IOException("Not a message database");
             }
@@ -222,24 +306,69 @@ public final class AyuDatabaseImport {
                 throw new IOException("Message database is closed");
             }
             SupportSQLiteDatabase target = database.getOpenHelper().getWritableDatabase();
+            ensureIndexes(target);
             target.beginTransaction();
             try {
+                if (replaceExisting) {
+                    clearAllTables(target);
+                }
                 HashMap<Long, Long> deletedIds = new HashMap<>();
-                int added = copyDeleted(source, target, deletedIds);
-                copyReactions(source, target, deletedIds);
-                added += copyEdited(source, target);
-                copyAll(source, target, DELETED_DIALOGS, DELETED_DIALOGS, Collections.emptyMap());
-                copyAll(source, target, READS, READS, READ_ALIASES);
-                copyAll(source, target, CONTENTS_READS, CONTENTS_READS, READ_ALIASES);
-                copyLastSeen(source, target);
+                stats.deleted = copyDeleted(source, target, deletedIds);
+                stats.reactions = copyReactions(source, target, deletedIds);
+                stats.edited = copyEdited(source, target);
+                stats.deletedDialogs = copyAll(source, target, DELETED_DIALOGS, DELETED_DIALOGS, Collections.emptyMap());
+                stats.reads = copyAll(source, target, READS, READS, READ_ALIASES);
+                stats.contentsReads = copyAll(source, target, CONTENTS_READS, CONTENTS_READS, READ_ALIASES);
+                stats.lastSeen = copyLastSeen(source, target);
                 target.setTransactionSuccessful();
                 AyuMessagesController.invalidateDeletedIdCache();
-                return added;
+                stats.elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
+                return stats;
             } finally {
                 target.endTransaction();
             }
         } finally {
             SQLiteDatabase.deleteDatabase(copy);
+        }
+    }
+
+    /** Creates idempotent lookup indexes without altering Room's schema version. */
+    public static void ensureIndexes(SupportSQLiteDatabase target) {
+        try {
+            target.execSQL("CREATE INDEX IF NOT EXISTS idx_ayu_deleted_lookup ON `" + DELETED + "`(userId, dialogId, topicId, messageId)");
+            target.execSQL("CREATE INDEX IF NOT EXISTS idx_ayu_edited_lookup ON `" + EDITED + "`(userId, dialogId, messageId, entityCreateDate, editDate)");
+            target.execSQL("CREATE INDEX IF NOT EXISTS idx_ayu_reactions_msg ON `" + REACTIONS + "`(deletedMessageId)");
+        } catch (Throwable t) {
+            FileLog.e("AyuDatabaseImport: ensureIndexes failed", t);
+        }
+    }
+
+    private static void clearAllTables(SupportSQLiteDatabase target) {
+        target.execSQL("DELETE FROM `" + REACTIONS + "`");
+        target.execSQL("DELETE FROM `" + DELETED + "`");
+        target.execSQL("DELETE FROM `" + EDITED + "`");
+        target.execSQL("DELETE FROM `" + DELETED_DIALOGS + "`");
+        target.execSQL("DELETE FROM `" + READS + "`");
+        target.execSQL("DELETE FROM `" + CONTENTS_READS + "`");
+        target.execSQL("DELETE FROM `" + LAST_SEEN + "`");
+    }
+
+    /** Reclaims space and refreshes query planner stats on the AyuGram database. */
+    public static boolean optimizeDatabase() {
+        try {
+            AyuDatabase database = AyuData.getDatabase();
+            if (database == null) {
+                return false;
+            }
+            SupportSQLiteDatabase db = database.getOpenHelper().getWritableDatabase();
+            ensureIndexes(db);
+            db.execSQL("PRAGMA wal_checkpoint(FULL)");
+            db.execSQL("PRAGMA optimize");
+            db.execSQL("VACUUM");
+            return true;
+        } catch (Throwable t) {
+            FileLog.e("AyuDatabaseImport: optimizeDatabase failed", t);
+            return false;
         }
     }
 
@@ -275,15 +404,16 @@ public final class AyuDatabaseImport {
         return added;
     }
 
-    private static void copyReactions(SQLiteDatabase source, SupportSQLiteDatabase target, HashMap<Long, Long> ids) {
+    private static int copyReactions(SQLiteDatabase source, SupportSQLiteDatabase target, HashMap<Long, Long> ids) {
         if (ids.isEmpty() || !hasTable(source, REACTIONS)) {
-            return;
+            return 0;
         }
+        int added = 0;
         Map<String, Boolean> columns = columns(target.query("PRAGMA table_info(`" + REACTIONS + "`)"));
         try (Cursor row = source.rawQuery("SELECT * FROM `" + REACTIONS + "`", null)) {
             int deletedMessageId = row.getColumnIndex("deletedMessageId");
             if (deletedMessageId < 0) {
-                return;
+                return 0;
             }
             while (row.moveToNext()) {
                 Long mapped = ids.get(row.getLong(deletedMessageId));
@@ -292,9 +422,12 @@ public final class AyuDatabaseImport {
                 }
                 ContentValues values = values(row, columns, Collections.emptyMap(), "fakeReactionId");
                 values.put("deletedMessageId", mapped);
-                target.insert(REACTIONS, SQLiteDatabase.CONFLICT_IGNORE, values);
+                if (target.insert(REACTIONS, SQLiteDatabase.CONFLICT_IGNORE, values) != -1) {
+                    added++;
+                }
             }
         }
+        return added;
     }
 
     private static int copyEdited(SQLiteDatabase source, SupportSQLiteDatabase target) {
@@ -325,19 +458,23 @@ public final class AyuDatabaseImport {
         return added;
     }
 
-    private static void copyAll(SQLiteDatabase source, SupportSQLiteDatabase target, String sourceTable, String targetTable, Map<String, String> aliases) {
+    private static int copyAll(SQLiteDatabase source, SupportSQLiteDatabase target, String sourceTable, String targetTable, Map<String, String> aliases) {
         if (!hasTable(source, sourceTable)) {
-            return;
+            return 0;
         }
+        int added = 0;
         Map<String, Boolean> columns = columns(target.query("PRAGMA table_info(`" + targetTable + "`)"));
         try (Cursor row = source.rawQuery("SELECT * FROM `" + sourceTable + "`", null)) {
             while (row.moveToNext()) {
-                target.insert(targetTable, SQLiteDatabase.CONFLICT_IGNORE, values(row, columns, aliases, "fakeId"));
+                if (target.insert(targetTable, SQLiteDatabase.CONFLICT_IGNORE, values(row, columns, aliases, "fakeId")) != -1) {
+                    added++;
+                }
             }
         }
+        return added;
     }
 
-    private static void copyLastSeen(SQLiteDatabase source, SupportSQLiteDatabase target) {
+    private static int copyLastSeen(SQLiteDatabase source, SupportSQLiteDatabase target) {
         String table;
         String column;
         if (hasTable(source, LAST_SEEN)) {
@@ -347,8 +484,9 @@ public final class AyuDatabaseImport {
             table = AYUGRAM_LAST_SEEN;
             column = "lastSeenDate";
         } else {
-            return;
+            return 0;
         }
+        int added = 0;
         try (Cursor row = source.rawQuery("SELECT userId, `" + column + "` FROM `" + table + "`", null)) {
             while (row.moveToNext()) {
                 long userId = row.getLong(0);
@@ -358,9 +496,12 @@ public final class AyuDatabaseImport {
                 values.put("lastSeen", lastSeen);
                 if (target.insert(LAST_SEEN, SQLiteDatabase.CONFLICT_IGNORE, values) == -1) {
                     target.execSQL("UPDATE `" + LAST_SEEN + "` SET lastSeen = ? WHERE userId = ? AND lastSeen < ?", new Object[]{lastSeen, userId, lastSeen});
+                } else {
+                    added++;
                 }
             }
         }
+        return added;
     }
 
     private static ContentValues values(Cursor row, Map<String, Boolean> columns, Map<String, String> aliases, String skip) {

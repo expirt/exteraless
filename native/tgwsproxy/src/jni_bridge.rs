@@ -375,3 +375,16 @@ pub extern "system" fn Java_app_exteraless_plugins_catalog_NativePluginVerifier_
     let res = crate::plugin_catalog_native::parse_plugin_metadata(&src);
     string_to_jstring(&mut env, &res)
 }
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_exteraless_backup_NativeAyuDbHelper_nativeInspectSqliteFile(
+    mut env: JNIEnv,
+    _class: JClass,
+    path: JString,
+    max_bytes: jni::sys::jlong,
+) -> jstring {
+    let p = jstring_to_string(&mut env, path);
+    let mb = if max_bytes > 0 { max_bytes as u64 } else { 0 };
+    let res = crate::ayu_db_native::inspect_sqlite_file(&p, mb);
+    string_to_jstring(&mut env, &res)
+}

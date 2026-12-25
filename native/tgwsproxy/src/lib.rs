@@ -1,4 +1,5 @@
 pub mod ayu_filter_native;
+pub mod ayu_db_native;
 pub mod balancer;
 pub mod capability_scan_native;
 pub mod cfproxy;
