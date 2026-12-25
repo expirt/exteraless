@@ -80,14 +80,15 @@ public final class TgWsProxyHelper {
         SharedPreferences prefs = MessagesController.getGlobalMainSettings();
         SharedPreferences.Editor editor = prefs.edit();
         editor.putBoolean("proxy_enabled", true);
+        editor.putInt("proxy_type", ProxySettings.typeToInt(ProxySettings.Type.MTPROTO));
         editor.putString("proxy_ip", host);
         editor.putInt("proxy_port", port);
         editor.putString("proxy_user", "");
         editor.putString("proxy_pass", "");
-        editor.putString("proxy_secret", secretWithPrefix);
-        editor.apply();
+        editor.putString("proxy_secret", secretWithPrefix != null ? secretWithPrefix : "");
+        editor.commit();
 
-        ProxySettings settings = buildMtprotoSettings(prefs, host, port, secretWithPrefix);
+        ProxySettings settings = buildMtprotoSettings(prefs, host, port, secretWithPrefix != null ? secretWithPrefix : "");
         if (settings != null) {
             ConnectionsManager.setProxySettings(true, settings);
         }

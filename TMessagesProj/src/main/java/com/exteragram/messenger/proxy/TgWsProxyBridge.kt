@@ -251,7 +251,17 @@ object TgWsProxyBridge {
         if (ApplicationLoader.applicationContext == null || result.boundPort <= 0) {
             return
         }
-        // Handled by TgWsProxyHelper / SharedConfig on exteraless
+        try {
+            val cfg = TgWsProxyConfig.load(ApplicationLoader.applicationContext)
+            TgWsProxyHelper.applyProxyToTelegram(
+                ApplicationLoader.applicationContext,
+                cfg.bindIp,
+                result.boundPort,
+                result.secretWithPrefix
+            )
+        } catch (t: Throwable) {
+            FileLog.e("TgWsProxyBridge: failed to propagate ProxySettings", t)
+        }
     }
 
     private fun <T> runSerialized(block: () -> T): T {
