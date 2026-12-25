@@ -170,6 +170,32 @@ public class PluginsActivity extends BaseFragment {
                 LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         actionBar.setAdaptiveBackground(listView);
 
+        // Floating Plugin Catalog pill button centered at the bottom.
+        android.widget.LinearLayout catalogBtn = new android.widget.LinearLayout(context);
+        catalogBtn.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        catalogBtn.setGravity(android.view.Gravity.CENTER);
+        catalogBtn.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(11), AndroidUtilities.dp(18), AndroidUtilities.dp(11));
+        android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
+        btnBg.setColor(Theme.getColor(Theme.key_featuredStickers_addButton));
+        btnBg.setCornerRadius(AndroidUtilities.dp(24));
+        catalogBtn.setBackground(btnBg);
+        catalogBtn.setElevation(AndroidUtilities.dp(4));
+        android.widget.ImageView btnIcon = new android.widget.ImageView(context);
+        btnIcon.setImageResource(R.drawable.msg_plugins);
+        btnIcon.setColorFilter(Theme.getColor(Theme.key_featuredStickers_buttonText));
+        catalogBtn.addView(btnIcon, LayoutHelper.createLinear(18, 18, 0, 0, 8, 0));
+        android.widget.TextView btnLabel = new android.widget.TextView(context);
+        btnLabel.setText("Plugin Catalog");
+        btnLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+        btnLabel.setTypeface(AndroidUtilities.bold());
+        btnLabel.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
+        catalogBtn.addView(btnLabel, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        catalogBtn.setOnClickListener(v -> presentFragment(new PluginCatalogActivity()));
+        contentView.addView(catalogBtn, LayoutHelper.createFrame(
+                LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT,
+                android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL,
+                0, 0, 0, 24));
+
         fragmentView = contentView;
         return fragmentView;
     }

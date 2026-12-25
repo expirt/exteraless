@@ -1,0 +1,320 @@
+package app.exteraless.plugins.ui;
+
+import static org.telegram.messenger.LocaleController.getString;
+
+import android.app.Activity;
+import android.content.Context;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+import com.exteragram.messenger.preferences.BasePreferencesActivity;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
+import app.exteraless.plugins.catalog.PluginCatalogManager;
+import app.exteraless.plugins.catalog.PluginCatalogManager.CatalogPlugin;
+import app.exteraless.plugins.catalog.PluginCatalogManager.CatalogRepo;
+
+/**
+ * Plugin Catalog UI with universal search across ALL repositories (name, id,
+ * author, description, category) and support for both Git (extera-plugins.json)
+ * and public Telegram channel repositories (no join required).
+ */
+public class PluginCatalogActivity extends BasePreferencesActivity {
+
+    private static final int MENU_SEARCH = 1;
+    private static final int MENU_ADD = 2;
+    private static final int MENU_REFRESH = 3;
+
+    private final String repoKey; // null = catalog root (all repos + universal search)
+    private String searchQuery;
+    private final HashMap<Integer, CatalogRepo> repoByItemId = new HashMap<>();
+    private final HashMap<Integer, CatalogPlugin> pluginByItemId = new HashMap<>();
+    private final Runnable catalogListener = this::refreshList;
+
+    public PluginCatalogActivity() {
+        this(null);
+    }
+
+    public PluginCatalogActivity(String repoKey) {
+        this.repoKey = repoKey;
+    }
+
+    @Override
+    public String getTitle() {
+        if (repoKey != null) {
+            CatalogRepo repo = PluginCatalogManager.getInstance().findRepo(repoKey);
+            if (repo != null && !TextUtils.isEmpty(repo.name)) {
+                return repo.name;
+            }
+        }
+        return "Plugin Catalog";
+    }
+
+    @Override
+    public boolean onFragmentCreate() {
+        PluginCatalogManager.getInstance().addListener(catalogListener);
+        if (repoKey == null) {
+            PluginCatalogManager.getInstance().refreshAll(false);
+        }
+        return super.onFragmentCreate();
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        PluginCatalogManager.getInstance().removeListener(catalogListener);
+        super.onFragmentDestroy();
+    }
+
+    @Override
+    public View createView(Context context) {
+        View view = super.createView(context);
+        ActionBarMenuItem search = actionBar.createMenu()
+                .addItem(MENU_SEARCH, R.drawable.ic_ab_search_solar)
+                .setIsSearchField(true)
+                .setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
+                    @Override
+                    public void onSearchCollapse() {
+                        searchQuery = null;
+                        refreshList();
+                    }
+
+                    @Override
+                    public void onTextChanged(EditText editText) {
+                        searchQuery = editText.getText().toString();
+                        refreshList();
+                    }
+                });
+        search.setSearchFieldHint(repoKey == null ? "Search all repos & descriptions..." : "Search plugins...");
+
+        actionBar.createMenu().addItem(MENU_REFRESH, R.drawable.msg_retry)
+                .setOnClickListener(v -> {
+                    if (repoKey == null) {
+                        PluginCatalogManager.getInstance().refreshAll(true);
+                    } else {
+                        CatalogRepo repo = PluginCatalogManager.getInstance().findRepo(repoKey);
+                        if (repo != null) {
+                            PluginCatalogManager.getInstance().refreshRepo(repo, true);
+                        }
+                    }
+                });
+        if (repoKey == null) {
+            actionBar.createMenu().addItem(MENU_ADD, R.drawable.msg_add)
+                    .setOnClickListener(v -> showAddRepoDialog());
+        }
+        return view;
+    }
+
+    private void refreshList() {
+        if (listView != null && listView.adapter != null) {
+            listView.adapter.update(true);
+        }
+    }
+
+    @Override
+    public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        repoByItemId.clear();
+        pluginByItemId.clear();
+        PluginCatalogManager manager = PluginCatalogManager.getInstance();
+        int nextId = 100;
+
+        boolean searching = !TextUtils.isEmpty(searchQuery);
+        if (searching) {
+            String q = searchQuery.trim().toLowerCase();
+            List<CatalogPlugin> matches;
+            if (repoKey == null) {
+                matches = manager.searchAll(q);
+                items.add(UItem.asHeader("Search Results (" + matches.size() + " across all repos)"));
+            } else {
+                CatalogRepo repo = manager.findRepo(repoKey);
+                matches = new ArrayList<>();
+                if (repo != null) {
+                    for (CatalogPlugin p : repo.plugins) {
+                        if (p.matchesQuery(q)) {
+                            matches.add(p);
+                        }
+                    }
+                }
+                items.add(UItem.asHeader("Results (" + matches.size() + ")"));
+            }
+            if (matches.isEmpty()) {
+                items.add(UItem.asShadow("No matching plugins found."));
+                return;
+            }
+            for (CatalogPlugin plugin : matches) {
+                int id = nextId++;
+                pluginByItemId.put(id, plugin);
+                String sub = buildPluginSubtitle(plugin, repoKey == null);
+                items.add(UItem.asButtonWithSubtext(id, R.drawable.msg_plugins, plugin.name, sub, 64, 60));
+            }
+            items.add(UItem.asShadow("Tap any plugin to download and install."));
+            return;
+        }
+
+        if (repoKey != null) {
+            CatalogRepo repo = manager.findRepo(repoKey);
+            if (repo == null) {
+                items.add(UItem.asShadow("Repository not found."));
+                return;
+            }
+            if (repo.loading && repo.plugins.isEmpty()) {
+                items.add(UItem.asShadow("Loading plugins from " + repo.name + "..."));
+                return;
+            }
+            if (!TextUtils.isEmpty(repo.lastError) && repo.plugins.isEmpty()) {
+                items.add(UItem.asShadow("Error: " + repo.lastError));
+                return;
+            }
+            items.add(UItem.asHeader(repo.name + " (" + repo.plugins.size() + ")"));
+            for (CatalogPlugin plugin : repo.plugins) {
+                int id = nextId++;
+                pluginByItemId.put(id, plugin);
+                String sub = buildPluginSubtitle(plugin, false);
+                items.add(UItem.asButtonWithSubtext(id, R.drawable.msg_plugins, plugin.name, sub, 64, 60));
+            }
+            items.add(UItem.asShadow(repo.type == PluginCatalogManager.RepoType.CHANNEL
+                    ? "Installed directly from public channel without joining."
+                    : "Verified by size and SHA-256 before install."));
+            return;
+        }
+
+        List<CatalogRepo> repos = manager.getRepos();
+        if (repos.isEmpty()) {
+            items.add(UItem.asShadow("No repositories added yet.\nTap + in the top right to add a Git repo (extera-plugins.json) or public Telegram channel (@username)."));
+            return;
+        }
+        items.add(UItem.asHeader("Repositories"));
+        for (CatalogRepo repo : repos) {
+            int id = nextId++;
+            repoByItemId.put(id, repo);
+            String status;
+            if (repo.loading) {
+                status = "Refreshing...";
+            } else if (!TextUtils.isEmpty(repo.lastError)) {
+                status = "Error: " + repo.lastError;
+            } else {
+                status = repo.plugins.size() + " plugins • " + (repo.type == PluginCatalogManager.RepoType.CHANNEL ? "Channel" : "Git");
+            }
+            int icon = repo.type == PluginCatalogManager.RepoType.CHANNEL ? R.drawable.msg_channel : R.drawable.msg_link;
+            items.add(UItem.asButtonWithSubtext(id, icon, repo.name, status, 64, 60));
+        }
+        items.add(UItem.asShadow("Use search to find plugins or descriptions across all repositories. Long-press a repository to remove it."));
+    }
+
+    private static String buildPluginSubtitle(CatalogPlugin p, boolean includeRepo) {
+        StringBuilder sb = new StringBuilder();
+        if (!TextUtils.isEmpty(p.version)) {
+            sb.append(p.version);
+        }
+        if (includeRepo && !TextUtils.isEmpty(p.repoName)) {
+            if (sb.length() > 0) sb.append(" • ");
+            sb.append(p.repoName);
+        }
+        if (!TextUtils.isEmpty(p.description)) {
+            if (sb.length() > 0) sb.append(" — ");
+            String desc = p.description.replace('\n', ' ').trim();
+            sb.append(desc.length() > 80 ? desc.substring(0, 80) + "…" : desc);
+        }
+        return sb.toString();
+    }
+
+    @Override
+    public void onClick(UItem item, View view, int position, float x, float y) {
+        if (item == null) {
+            return;
+        }
+        CatalogRepo repo = repoByItemId.get(item.id);
+        if (repo != null) {
+            presentFragment(new PluginCatalogActivity(repo.key()));
+            return;
+        }
+        CatalogPlugin plugin = pluginByItemId.get(item.id);
+        if (plugin != null && getParentActivity() != null) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Downloading " + plugin.name + "...").show();
+            PluginCatalogManager.getInstance().downloadAndInstall(getParentActivity(), plugin, (ok, error) -> {
+                if (!ok && getParentActivity() != null) {
+                    BulletinFactory.of(this).createErrorBulletin(error != null ? error : "Download failed").show();
+                }
+            });
+        }
+    }
+
+    @Override
+    public boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        if (item == null) {
+            return false;
+        }
+        CatalogRepo repo = repoByItemId.get(item.id);
+        if (repo != null && getParentActivity() != null) {
+            new AlertDialog.Builder(getParentActivity(), resourceProvider)
+                    .setTitle("Remove Repository")
+                    .setMessage("Remove \"" + repo.name + "\" from Plugin Catalog?")
+                    .setPositiveButton(getString(R.string.Delete), (d, w) -> PluginCatalogManager.getInstance().removeRepo(repo.key()))
+                    .setNegativeButton(getString(R.string.Cancel), null)
+                    .show();
+            return true;
+        }
+        return false;
+    }
+
+    private void showAddRepoDialog() {
+        Activity activity = getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        String[] options = {"Add Git Repository (https://...)", "Add Telegram Channel (@username)"};
+        new AlertDialog.Builder(activity, resourceProvider)
+                .setTitle("Add Plugin Repository")
+                .setItems(options, (d, which) -> showAddInputDialog(which == 0))
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .show();
+    }
+
+    private void showAddInputDialog(boolean isGit) {
+        Activity activity = getParentActivity();
+        if (activity == null) {
+            return;
+        }
+        EditText input = new EditText(activity);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        input.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        input.setHint(isGit ? "https://github.com/owner/repo" : "@channel_username");
+        input.setSingleLine(true);
+
+        FrameLayout box = new FrameLayout(activity);
+        box.addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 24, 8, 24, 4));
+
+        new AlertDialog.Builder(activity, resourceProvider)
+                .setTitle(isGit ? "Add Git Repository" : "Add Telegram Channel")
+                .setView(box)
+                .setPositiveButton(getString(R.string.Add), (d, w) -> {
+                    String value = input.getText() != null ? input.getText().toString().trim() : "";
+                    String err = isGit
+                            ? PluginCatalogManager.getInstance().addGitRepo(value)
+                            : PluginCatalogManager.getInstance().addChannelRepo(value);
+                    if (err != null) {
+                        BulletinFactory.of(this).createErrorBulletin(err).show();
+                    }
+                })
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .show();
+    }
+}
