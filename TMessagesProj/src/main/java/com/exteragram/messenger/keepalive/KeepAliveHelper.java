@@ -54,7 +54,7 @@ public final class KeepAliveHelper {
     private KeepAliveHelper() {}
 
     public static void bindSettingsCell(TextSettingsCell cell, Context context) {
-        cell.setTextAndValue("Keep Alive & Background Grant", "Shizuku / System", true);
+        cell.setTextAndValue("Keep Alive & Background Grant", "Dhizuku / Shizuku", true);
     }
 
     public static void showDialog(Context context) {
@@ -80,6 +80,20 @@ public final class KeepAliveHelper {
         cbPhantom.setText("Disable phantom process killer (global)");
         cbPhantom.setChecked(false); // Default OFF
         root.addView(cbPhantom, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView dhizukuStatus = new TextView(context);
+        dhizukuStatus.setText("Dhizuku (Notifications only): " + DhizukuNotificationHelper.getStatusSummary(context));
+        dhizukuStatus.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+        LinearLayout.LayoutParams dsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dsParams.topMargin = AndroidUtilities.dp(10);
+        root.addView(dhizukuStatus, dsParams);
+
+        Button dhizukuBtn = new Button(context);
+        dhizukuBtn.setText("Grant via Dhizuku (Notifications Only)");
+        dhizukuBtn.setAllCaps(false);
+        root.addView(dhizukuBtn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView logView = new TextView(context);
@@ -112,6 +126,30 @@ public final class KeepAliveHelper {
             Button closeBtn = dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
 
             settingsBtn.setOnClickListener(v -> showFallbackSettingsDialog(context));
+
+            dhizukuBtn.setOnClickListener(v -> {
+                StringBuilder buf = new StringBuilder();
+                logView.setText("Checking Dhizuku permission...\n");
+                dhizukuBtn.setEnabled(false);
+                DhizukuNotificationHelper.requestPermission(context, (granted, msg) -> {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        dhizukuStatus.setText("Dhizuku (Notifications only): " + DhizukuNotificationHelper.getStatusSummary(context));
+                        appendLine(logView, logScroll, buf, msg);
+                        if (!granted) {
+                            dhizukuBtn.setEnabled(true);
+                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        EXECUTOR.execute(() -> {
+                            DhizukuNotificationHelper.applyNotificationKeepAlive(
+                                    context.getApplicationContext(),
+                                    line -> appendLine(logView, logScroll, buf, line)
+                            );
+                            AndroidUtilities.runOnUIThread(() -> dhizukuBtn.setEnabled(true));
+                        });
+                    });
+                });
+            });
 
             applyBtn.setOnClickListener(v -> {
                 boolean grantListener = cbListener.isChecked();
