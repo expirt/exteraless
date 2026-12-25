@@ -23,7 +23,7 @@ class PluginMetadataError(Exception):
 _METADATA_KEYS = (
     "__id__", "__name__", "__description__", "__author__", "__version__",
     "__icon__", "__app_version__", "__sdk_version__", "__min_version__",
-    "__beta__", "__requirements__", "__permissions__",
+    "__beta__", "__requirements__", "__permissions__", "__category__",
 )
 
 # Permission keys a plugin may declare in ``__permissions__``.
@@ -292,6 +292,14 @@ def _read_metadata_uncached(path: str) -> Dict[str, Any]:
     permissions = _validate_permissions(constants.get("__permissions__") or []) \
         if declared_permissions else []
 
+    raw_category = constants.get("__category__")
+    if isinstance(raw_category, str):
+        categories = [c.strip() for c in raw_category.split(",") if c.strip()][:3]
+    elif isinstance(raw_category, (list, tuple)):
+        categories = [str(c).strip() for c in raw_category if isinstance(c, str) and c.strip()][:3]
+    else:
+        categories = []
+
     return {
         "id": plugin_id,
         "name": name,
@@ -303,6 +311,7 @@ def _read_metadata_uncached(path: str) -> Dict[str, Any]:
         "sdk_version": constants.get("__sdk_version__"),
         "beta": bool(constants.get("__beta__", False)),
         "requirements": list(requirements),
+        "category": categories,
         # A plugin that declares nothing gets "ui" only — but only once the user has
         # consented at install time; the Java side keeps "declared nothing at all"
         # apart from "declared an empty list" through permissions_declared.
