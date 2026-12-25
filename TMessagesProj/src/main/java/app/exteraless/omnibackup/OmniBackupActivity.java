@@ -212,9 +212,7 @@ public class OmniBackupActivity extends BaseFragment {
         }
         new AlertDialog.Builder(activity, fragment.getResourceProvider())
                 .setTitle("Omni-Restore")
-                .setMessage("Select an encrypted .tgbak Omni-Backup file.
-
-Warning: Restoring an old backup can break secret chats or log sessions out. Any untransferred passcode lock will be cleared automatically so you won't be locked out.")
+                .setMessage("Select an encrypted .tgbak Omni-Backup file.\n\nWarning: Restoring an old backup can break secret chats or log sessions out. Any untransferred passcode lock will be cleared automatically so you won't be locked out.")
                 .setPositiveButton("Choose File", (d, w) -> {
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
@@ -268,17 +266,13 @@ Warning: Restoring an old backup can break secret chats or log sessions out. Any
                             if (finalSr == null) {
                                 new AlertDialog.Builder(activity, fragment.getResourceProvider())
                                         .setTitle("Omni-Restore Failed")
-                                        .setMessage("Verification failed. Your existing data was not touched.
-
-" + finalErr)
+                                        .setMessage("Verification failed. Your existing data was not touched.\n\n" + finalErr)
                                         .setPositiveButton(LocaleController.getString(R.string.OK), null)
                                         .show();
                             } else {
                                 new AlertDialog.Builder(activity, fragment.getResourceProvider())
                                         .setTitle("Verified — Restart to Apply")
-                                        .setMessage("Verified " + finalSr.fileCount + " files (" + (finalSr.stagedBytes / 1024) + " KB).
-
-Telegator will restart now and swap the data before tgnet, databases, or preferences load.")
+                                        .setMessage("Verified " + finalSr.fileCount + " files (" + (finalSr.stagedBytes / 1024) + " KB).\n\nTelegator will restart now and swap the data before tgnet, databases, or preferences load.")
                                         .setCancelable(false)
                                         .setPositiveButton("Restart Now", (d2, w2) -> OmniBackupManager.restartApp(activity))
                                         .show();
@@ -330,12 +324,9 @@ Telegator will restart now and swap the data before tgnet, databases, or prefere
                         new AlertDialog.Builder(activity, getResourceProvider())
                                 .setTitle("Omni-Backup Created")
                                 .setMessage("Files: " + finalRes.fileCount
-                                        + "
-Raw size: " + (finalRes.rawBytes / 1024) + " KB"
-                                        + "
-Media included: " + (finalRes.includedMedia ? "Yes" : "No")
-                                        + "
-Time: " + finalRes.elapsedMs + " ms")
+                                        + "\nRaw size: " + (finalRes.rawBytes / 1024) + " KB"
+                                        + "\nMedia included: " + (finalRes.includedMedia ? "Yes" : "No")
+                                        + "\nTime: " + finalRes.elapsedMs + " ms")
                                 .setPositiveButton(LocaleController.getString(R.string.OK), null)
                                 .show();
                     }
