@@ -60,7 +60,7 @@ keystorePwd = keystorePwd ?: System.getenv('KEYSTORE_PASS')
 alias = alias ?: System.getenv('ALIAS_NAME')
 pwd = pwd ?: System.getenv('ALIAS_PASS')
 
-def nativeTarget = System.getenv('NATIVE_TARGET') ?: ''
+def nativeTarget = System.getenv('NATIVE_TARGET') ?: (project.findProperty('NATIVE_TARGET')?.toString() ?: '')
 
 if (nativeTarget == 'SKIP') {
     tasks.configureEach { task ->

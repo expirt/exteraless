@@ -139,7 +139,7 @@ jobs:
             exit 1
           fi
           echo "Selected Gradle task: :TMessagesProj:$TARGET"
-          ./gradlew ":TMessagesProj:$TARGET" -PNATIVE_TARGET=arm64-v8a --no-daemon --build-cache --parallel
+          NATIVE_TARGET=arm64-v8a ./gradlew ":TMessagesProj:$TARGET" --no-daemon --build-cache --parallel
 
       - name: Sign APK with custom keystore (supports BKS, PKCS12, JKS)
         env:
