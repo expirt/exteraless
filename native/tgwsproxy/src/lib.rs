@@ -8,6 +8,7 @@ pub mod faketls;
 pub mod jni_bridge;
 pub mod lyrics_native;
 pub mod plugin_verify_native;
+pub mod plugin_catalog_native;
 pub mod proxy;
 pub mod reasoning_native;
 pub mod search_index_native;

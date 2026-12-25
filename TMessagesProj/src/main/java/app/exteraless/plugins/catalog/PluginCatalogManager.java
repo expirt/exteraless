@@ -178,16 +178,50 @@ public final class PluginCatalogManager {
         return null;
     }
 
-    /** Universal search across ALL repositories (matches name, id, description, author, category, repo name). */
+    /** Universal search across ALL repositories (ranked via Rust when available, Java fallback). */
     public synchronized List<CatalogPlugin> searchAll(String query) {
         ensureLoaded();
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        ArrayList<CatalogPlugin> out = new ArrayList<>();
+        ArrayList<CatalogPlugin> all = new ArrayList<>();
         for (CatalogRepo repo : repos) {
-            for (CatalogPlugin p : repo.plugins) {
-                if (p.matchesQuery(q)) {
-                    out.add(p);
+            all.addAll(repo.plugins);
+        }
+        if (q.isEmpty() || all.isEmpty()) {
+            return all;
+        }
+        try {
+            if (NativePluginVerifier.isAvailable()) {
+                JSONArray payload = new JSONArray();
+                for (CatalogPlugin p : all) {
+                    JSONObject obj = new JSONObject();
+                    obj.put("name", p.name != null ? p.name : "");
+                    obj.put("id", p.id != null ? p.id : "");
+                    obj.put("description", p.description != null ? p.description : "");
+                    obj.put("author", p.author != null ? p.author : "");
+                    obj.put("category", p.category != null ? p.category : "");
+                    obj.put("repo_name", p.repoName != null ? p.repoName : "");
+                    payload.put(obj);
                 }
+                String ranked = NativePluginVerifier.searchPlugins(q, payload.toString(), all.size());
+                if (ranked != null) {
+                    JSONArray indices = new JSONArray(ranked);
+                    ArrayList<CatalogPlugin> rustOut = new ArrayList<>(indices.length());
+                    for (int i = 0; i < indices.length(); i++) {
+                        int idx = indices.optInt(i, -1);
+                        if (idx >= 0 && idx < all.size()) {
+                            rustOut.add(all.get(idx));
+                        }
+                    }
+                    return rustOut;
+                }
+            }
+        } catch (Throwable t) {
+            FileLog.e("PluginCatalogManager: native search fallback", t);
+        }
+        ArrayList<CatalogPlugin> out = new ArrayList<>();
+        for (CatalogPlugin p : all) {
+            if (p.matchesQuery(q)) {
+                out.add(p);
             }
         }
         return out;
@@ -399,6 +433,16 @@ public final class PluginCatalogManager {
                 }
             }
 
+            String rustValidation = NativePluginVerifier.validateRepoJson(json);
+            if (rustValidation != null) {
+                try {
+                    JSONObject vr = new JSONObject(rustValidation);
+                    if (!vr.optBoolean("ok", true)) {
+                        throw new Exception(vr.optString("error", "Repository validation failed"));
+                    }
+                } catch (org.json.JSONException ignored) {
+                }
+            }
             JSONObject root = new JSONObject(json);
             int schema = root.optInt("schema", 0);
             if (schema != 1) {
@@ -653,13 +697,6 @@ public final class PluginCatalogManager {
                             throw e;
                         }
                     }
-                    if (data.length != plugin.size) {
-                        throw new Exception("Size mismatch (expected " + plugin.size + ", got " + data.length + ")");
-                    }
-                    String sha = sha256Hex(data);
-                    if (!sha.equalsIgnoreCase(plugin.sha256)) {
-                        throw new Exception("SHA-256 verification failed");
-                    }
                     File dir = new File(ApplicationLoader.applicationContext.getCacheDir(), "catalog_plugins");
                     if (!dir.exists()) {
                         dir.mkdirs();
@@ -667,6 +704,49 @@ public final class PluginCatalogManager {
                     File out = new File(dir, plugin.fileName);
                     try (FileOutputStream fos = new FileOutputStream(out)) {
                         fos.write(data);
+                    }
+                    // Prefer constant-RAM Rust SHA-256 verification, fallback to Java if unavailable.
+                    boolean verifiedViaRust = false;
+                    String vJson = NativePluginVerifier.verifyFile(out.getAbsolutePath(), plugin.sha256, plugin.size);
+                    if (vJson != null) {
+                        try {
+                            JSONObject vr = new JSONObject(vJson);
+                            if (!vr.optBoolean("ok", false)) {
+                                out.delete();
+                                throw new Exception(vr.optString("error", "Native verification failed"));
+                            }
+                            if (vr.optLong("size", -1L) != plugin.size) {
+                                out.delete();
+                                throw new Exception("Size mismatch (expected " + plugin.size + ", got " + vr.optLong("size", -1L) + ")");
+                            }
+                            verifiedViaRust = true;
+                        } catch (org.json.JSONException ignored) {
+                        }
+                    }
+                    if (!verifiedViaRust) {
+                        if (data.length != plugin.size) {
+                            out.delete();
+                            throw new Exception("Size mismatch (expected " + plugin.size + ", got " + data.length + ")");
+                        }
+                        String sha = sha256Hex(data);
+                        if (!sha.equalsIgnoreCase(plugin.sha256)) {
+                            out.delete();
+                            throw new Exception("SHA-256 verification failed");
+                        }
+                    }
+                    String lowerName = plugin.fileName != null ? plugin.fileName.toLowerCase(Locale.ROOT) : "";
+                    if (lowerName.endsWith(".elyx") || lowerName.endsWith(".eaf") || lowerName.endsWith(".zip")) {
+                        String aJson = NativePluginVerifier.inspectArchive(out.getAbsolutePath(), 512, 50L * 1024L * 1024L);
+                        if (aJson != null) {
+                            try {
+                                JSONObject ar = new JSONObject(aJson);
+                                if (!ar.optBoolean("ok", false)) {
+                                    out.delete();
+                                    throw new Exception(ar.optString("error", "Unsafe plugin archive"));
+                                }
+                            } catch (org.json.JSONException ignored) {
+                            }
+                        }
                     }
                     org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
                         PluginInstallHelper.confirmAndInstall(activity, out);

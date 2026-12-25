@@ -338,3 +338,40 @@ pub extern "system" fn Java_app_exteraless_plugins_catalog_NativePluginVerifier_
     let res = crate::plugin_verify_native::inspect_archive(&p, me, mb);
     string_to_jstring(&mut env, &res)
 }
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_exteraless_plugins_catalog_NativePluginVerifier_nativeValidateRepoJson(
+    mut env: JNIEnv,
+    _class: JClass,
+    json: JString,
+) -> jstring {
+    let raw = jstring_to_string(&mut env, json);
+    let res = crate::plugin_catalog_native::validate_repo_json(&raw);
+    string_to_jstring(&mut env, &res)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_exteraless_plugins_catalog_NativePluginVerifier_nativeSearchPlugins(
+    mut env: JNIEnv,
+    _class: JClass,
+    query: JString,
+    items_json: JString,
+    limit: jint,
+) -> jstring {
+    let q = jstring_to_string(&mut env, query);
+    let items = jstring_to_string(&mut env, items_json);
+    let lim = if limit > 0 { limit as usize } else { 0 };
+    let res = crate::plugin_catalog_native::search_plugins(&q, &items, lim);
+    string_to_jstring(&mut env, &res)
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_exteraless_plugins_catalog_NativePluginVerifier_nativeParseMetadata(
+    mut env: JNIEnv,
+    _class: JClass,
+    source: JString,
+) -> jstring {
+    let src = jstring_to_string(&mut env, source);
+    let res = crate::plugin_catalog_native::parse_plugin_metadata(&src);
+    string_to_jstring(&mut env, &res)
+}
