@@ -528,12 +528,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             } else if (position == tgWsToggleRow) {
                 TgWsProxyHelper.onToggleClicked((TextCheckCell) view, getContext());
             } else if (position == tgWsSettingsRow) {
-                TgWsProxyHelper.showConfigDialog(getContext(), () -> {
-                    if (listAdapter != null) {
-                        listAdapter.notifyItemChanged(tgWsSettingsRow);
-                        listAdapter.notifyItemChanged(tgWsToggleRow);
-                    }
-                });
+                presentFragment(new com.exteragram.messenger.proxy.TgWsProxySettingsActivity());
             } else if (position == keepAliveGrantRow) {
                 KeepAliveHelper.showDialog(getContext());
             } else if (position == rotationRow) {

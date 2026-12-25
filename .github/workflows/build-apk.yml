@@ -115,10 +115,18 @@ jobs:
             echo "WARNING: RELEASE_KEYSTORE secret is empty"
           fi
 
+      - name: Cache CMake/NDK C++ build (arm64-v8a)
+        uses: actions/cache@v4
+        with:
+          path: TMessagesProj/.cxx
+          key: ${{ runner.os }}-cxx-arm64-${{ hashFiles('TMessagesProj/jni/CMakeLists.txt', 'TMessagesProj/jni/voip/CMakeLists.txt', 'TMessagesProj/build.gradle') }}
+          restore-keys: |
+            ${{ runner.os }}-cxx-arm64-
+
       - name: Build arm64-v8a APK
         run: |
           chmod +x gradlew
-          TASKS=$(./gradlew :TMessagesProj:tasks --all --no-daemon | awk '{print $1}' | grep -E '^assemble.*Release$' | sort -u)
+          TASKS=$(./gradlew :TMessagesProj:tasks --all -PNATIVE_TARGET=arm64-v8a --no-daemon | awk '{print $1}' | grep -E '^assemble.*Release$' | sort -u)
           echo "Available release assemble tasks:"
           echo "$TASKS"
           TARGET=$(echo "$TASKS" | grep -iE 'arm64|v8a' | head -n 1 || true)
@@ -131,7 +139,7 @@ jobs:
             exit 1
           fi
           echo "Selected Gradle task: :TMessagesProj:$TARGET"
-          ./gradlew ":TMessagesProj:$TARGET" --no-daemon --build-cache --parallel
+          ./gradlew ":TMessagesProj:$TARGET" -PNATIVE_TARGET=arm64-v8a --no-daemon --build-cache --parallel
 
       - name: Sign APK with custom keystore (supports BKS, PKCS12, JKS)
         env:
