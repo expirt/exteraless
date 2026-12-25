@@ -31,7 +31,11 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -87,6 +91,13 @@ public final class AyuDatabaseImport {
             sb.append("Time: ").append(elapsedMs).append(" ms");
             return sb.toString();
         }
+    }
+
+    private static final class ReplacePlan {
+        int sourceVersion;
+        final Set<String> replaceTables = new HashSet<>();
+        final List<String> replaceLabels = new ArrayList<>();
+        final List<String> untouchedLabels = new ArrayList<>();
     }
 
     private AyuDatabaseImport() {
@@ -173,7 +184,7 @@ public final class AyuDatabaseImport {
                 return Unit.INSTANCE;
             });
             builder.addItem("Replace existing", R.drawable.msg_delete, true, cell -> {
-                run(fragment, file, false, true);
+                prepareReplaceConfirmation(fragment, file, false);
                 return Unit.INSTANCE;
             });
             builder.addCancelItem();
@@ -190,7 +201,7 @@ public final class AyuDatabaseImport {
         });
         builder.addItem("Replace existing", R.drawable.msg_delete, true, cell -> {
             started[0] = true;
-            run(fragment, file, true, true);
+            prepareReplaceConfirmation(fragment, file, true);
             return Unit.INSTANCE;
         });
         builder.addCancelItem();
@@ -210,6 +221,10 @@ public final class AyuDatabaseImport {
     }
 
     private static void run(BaseFragment fragment, File file, boolean temporary, boolean replaceExisting) {
+        run(fragment, file, temporary, replaceExisting, null);
+    }
+
+    private static void run(BaseFragment fragment, File file, boolean temporary, boolean replaceExisting, ReplacePlan plan) {
         Activity activity = fragment.getParentActivity();
         if (activity == null) {
             if (temporary) {
@@ -224,7 +239,7 @@ public final class AyuDatabaseImport {
             ImportStats stats = null;
             String error = null;
             try {
-                stats = merge(file, temporary, replaceExisting);
+                stats = merge(file, temporary, replaceExisting, plan);
             } catch (Exception e) {
                 FileLog.e(e);
                 error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
@@ -264,7 +279,7 @@ public final class AyuDatabaseImport {
      * Imports any valid AyuGram SQLite schema (including v21..v27 and newer v28..v39+)
      * via dynamic column intersection without altering Telegator's Room v27 schema.
      */
-    private static ImportStats merge(File file, boolean staged, boolean replaceExisting) throws IOException {
+    private static ImportStats merge(File file, boolean staged, boolean replaceExisting, ReplacePlan plan) throws IOException {
         long startNs = System.nanoTime();
         ImportStats stats = new ImportStats();
         stats.replaced = replaceExisting;
@@ -306,20 +321,39 @@ public final class AyuDatabaseImport {
                 throw new IOException("Message database is closed");
             }
             SupportSQLiteDatabase target = database.getOpenHelper().getWritableDatabase();
-            ensureIndexes(target);
+            if (replaceExisting) {
+                if (plan == null || plan.replaceTables.isEmpty()) {
+                    throw new IOException("No valid tables to replace");
+                }
+                createAutomaticBackup(target);
+            }
             target.beginTransaction();
             try {
                 if (replaceExisting) {
-                    clearAllTables(target);
+                    clearPlannedTables(target, plan);
                 }
                 HashMap<Long, Long> deletedIds = new HashMap<>();
-                stats.deleted = copyDeleted(source, target, deletedIds);
-                stats.reactions = copyReactions(source, target, deletedIds);
-                stats.edited = copyEdited(source, target);
-                stats.deletedDialogs = copyAll(source, target, DELETED_DIALOGS, DELETED_DIALOGS, Collections.emptyMap());
-                stats.reads = copyAll(source, target, READS, READS, READ_ALIASES);
-                stats.contentsReads = copyAll(source, target, CONTENTS_READS, CONTENTS_READS, READ_ALIASES);
-                stats.lastSeen = copyLastSeen(source, target);
+                if (!replaceExisting || plan.replaceTables.contains(DELETED)) {
+                    stats.deleted = copyDeleted(source, target, deletedIds);
+                    if (!replaceExisting || plan.replaceTables.contains(REACTIONS)) {
+                        stats.reactions = copyReactions(source, target, deletedIds);
+                    }
+                }
+                if (!replaceExisting || plan.replaceTables.contains(EDITED)) {
+                    stats.edited = copyEdited(source, target);
+                }
+                if (!replaceExisting || plan.replaceTables.contains(DELETED_DIALOGS)) {
+                    stats.deletedDialogs = copyAll(source, target, DELETED_DIALOGS, DELETED_DIALOGS, Collections.emptyMap());
+                }
+                if (!replaceExisting || plan.replaceTables.contains(READS)) {
+                    stats.reads = copyAll(source, target, READS, READS, READ_ALIASES);
+                }
+                if (!replaceExisting || plan.replaceTables.contains(CONTENTS_READS)) {
+                    stats.contentsReads = copyAll(source, target, CONTENTS_READS, CONTENTS_READS, READ_ALIASES);
+                }
+                if (!replaceExisting || plan.replaceTables.contains(LAST_SEEN)) {
+                    stats.lastSeen = copyLastSeen(source, target);
+                }
                 target.setTransactionSuccessful();
                 AyuMessagesController.invalidateDeletedIdCache();
                 stats.elapsedMs = Math.max(1L, (System.nanoTime() - startNs) / 1_000_000L);
@@ -332,25 +366,201 @@ public final class AyuDatabaseImport {
         }
     }
 
-    /** Creates idempotent lookup indexes without altering Room's schema version. */
-    public static void ensureIndexes(SupportSQLiteDatabase target) {
-        try {
-            target.execSQL("CREATE INDEX IF NOT EXISTS idx_ayu_deleted_lookup ON `" + DELETED + "`(userId, dialogId, topicId, messageId)");
-            target.execSQL("CREATE INDEX IF NOT EXISTS idx_ayu_edited_lookup ON `" + EDITED + "`(userId, dialogId, messageId, entityCreateDate, editDate)");
-            target.execSQL("CREATE INDEX IF NOT EXISTS idx_ayu_reactions_msg ON `" + REACTIONS + "`(deletedMessageId)");
-        } catch (Throwable t) {
-            FileLog.e("AyuDatabaseImport: ensureIndexes failed", t);
+    private static void prepareReplaceConfirmation(BaseFragment fragment, File file, boolean temporary) {
+        Activity activity = fragment.getParentActivity();
+        if (activity == null) {
+            if (temporary) {
+                file.delete();
+            }
+            return;
+        }
+        AlertDialog progressDialog = new AlertDialog(activity, AlertDialog.ALERT_TYPE_SPINNER, fragment.getResourceProvider());
+        progressDialog.setCanCancel(false);
+        progressDialog.show();
+        AyuMessagesController.getIoQueue().postRunnable(() -> {
+            ReplacePlan plan = null;
+            String error = null;
+            try {
+                plan = inspectReplacePlan(file);
+            } catch (Exception e) {
+                FileLog.e(e);
+                error = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            }
+            final ReplacePlan finalPlan = plan;
+            final String finalError = error;
+            AndroidUtilities.runOnUIThread(() -> {
+                dismissSafely(progressDialog);
+                Activity parent = fragment.getParentActivity();
+                if (parent == null) {
+                    if (temporary) {
+                        file.delete();
+                    }
+                    return;
+                }
+                if (finalPlan == null) {
+                    if (temporary) {
+                        file.delete();
+                    }
+                    String msg = finalError != null
+                            ? getString(R.string.OEAyuDatabaseImportFailed) + ": " + finalError
+                            : getString(R.string.OEAyuDatabaseImportFailed);
+                    BulletinFactory.of(fragment).createSimpleBulletin(R.raw.error, msg).show();
+                    return;
+                }
+                StringBuilder message = new StringBuilder();
+                if (finalPlan.sourceVersion > 0) {
+                    message.append("Backup schema: v").append(finalPlan.sourceVersion).append("\n\n");
+                }
+                message.append("Will replace:\n");
+                for (String label : finalPlan.replaceLabels) {
+                    message.append("  • ").append(label).append("\n");
+                }
+                if (!finalPlan.untouchedLabels.isEmpty()) {
+                    message.append("\nWill leave untouched:\n");
+                    for (String label : finalPlan.untouchedLabels) {
+                        message.append("  • ").append(label).append("\n");
+                    }
+                }
+                message.append("\nAn automatic backup of your current database will be saved before replacing.");
+
+                final boolean[] confirmed = new boolean[1];
+                new AlertDialog.Builder(parent, fragment.getResourceProvider())
+                        .setTitle("Confirm Replace")
+                        .setMessage(message.toString())
+                        .setPositiveButton("Backup & Replace", (d, w) -> {
+                            confirmed[0] = true;
+                            run(fragment, file, temporary, true, finalPlan);
+                        })
+                        .setNegativeButton(getString(R.string.Cancel), null)
+                        .setOnDismissListener(d -> {
+                            if (temporary && !confirmed[0]) {
+                                file.delete();
+                            }
+                        })
+                        .show();
+            });
+        });
+    }
+
+    /**
+     * Checks which tables exist in the source backup WITH their required key columns.
+     * Older backups missing optional tables still succeed; only valid tables are cleared.
+     */
+    private static ReplacePlan inspectReplacePlan(File file) throws IOException {
+        String hdrJson = NativeAyuDbHelper.inspectSqliteFile(file.getAbsolutePath(), MAX_IMPORT_BYTES);
+        ReplacePlan plan = new ReplacePlan();
+        if (hdrJson != null) {
+            try {
+                JSONObject hdr = new JSONObject(hdrJson);
+                if (!hdr.optBoolean("ok", false)) {
+                    throw new IOException(hdr.optString("error", "Invalid SQLite file"));
+                }
+                plan.sourceVersion = hdr.optInt("user_version", 0);
+            } catch (org.json.JSONException ignored) {
+            }
+        }
+        try (SQLiteDatabase source = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY)) {
+            if (!source.isDatabaseIntegrityOk()) {
+                throw new IOException("Database integrity check failed");
+            }
+            if (plan.sourceVersion <= 0) {
+                plan.sourceVersion = source.getVersion();
+            }
+            boolean hasDeleted = hasTableWithColumns(source, DELETED, "userId", "dialogId", "messageId");
+            boolean hasEdited = hasTableWithColumns(source, EDITED, "userId", "dialogId", "messageId", "entityCreateDate", "editDate");
+            if (!hasDeleted && !hasEdited) {
+                throw new IOException("Backup has no valid DeletedMessage or EditedMessage table");
+            }
+            recordTable(plan, DELETED, "Deleted messages", hasDeleted);
+            boolean hasReactions = hasDeleted && hasTableWithColumns(source, REACTIONS, "deletedMessageId");
+            recordTable(plan, REACTIONS, "Deleted message reactions", hasReactions);
+            recordTable(plan, EDITED, "Edited messages", hasEdited);
+            recordTable(plan, DELETED_DIALOGS, "Deleted dialogs", hasTableWithColumns(source, DELETED_DIALOGS, "dialogId"));
+            recordTable(plan, READS, "Message read dates", hasTableWithColumns(source, READS, "dialogId"));
+            recordTable(plan, CONTENTS_READS, "Media read dates", hasTableWithColumns(source, CONTENTS_READS, "dialogId"));
+            boolean hasLastSeen = hasTableWithColumns(source, LAST_SEEN, "userId", "lastSeen")
+                    || hasTableWithColumns(source, AYUGRAM_LAST_SEEN, "userId", "lastSeenDate");
+            recordTable(plan, LAST_SEEN, "Last seen dates", hasLastSeen);
+            return plan;
         }
     }
 
-    private static void clearAllTables(SupportSQLiteDatabase target) {
-        target.execSQL("DELETE FROM `" + REACTIONS + "`");
-        target.execSQL("DELETE FROM `" + DELETED + "`");
-        target.execSQL("DELETE FROM `" + EDITED + "`");
-        target.execSQL("DELETE FROM `" + DELETED_DIALOGS + "`");
-        target.execSQL("DELETE FROM `" + READS + "`");
-        target.execSQL("DELETE FROM `" + CONTENTS_READS + "`");
-        target.execSQL("DELETE FROM `" + LAST_SEEN + "`");
+    private static void recordTable(ReplacePlan plan, String table, String label, boolean valid) {
+        if (valid) {
+            plan.replaceTables.add(table);
+            plan.replaceLabels.add(label);
+        } else {
+            plan.untouchedLabels.add(label);
+        }
+    }
+
+    private static boolean hasTableWithColumns(SQLiteDatabase db, String table, String... required) {
+        if (!hasTable(db, table)) {
+            return false;
+        }
+        Set<String> cols = new HashSet<>();
+        try (Cursor info = db.rawQuery("PRAGMA table_info(`" + table + "`)", null)) {
+            int nameIdx = info.getColumnIndex("name");
+            while (info.moveToNext()) {
+                if (nameIdx >= 0) {
+                    cols.add(info.getString(nameIdx));
+                }
+            }
+        }
+        for (String req : required) {
+            if (!cols.contains(req)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static File createAutomaticBackup(SupportSQLiteDatabase target) throws IOException {
+        String currentPath = target.getPath();
+        if (currentPath == null || currentPath.isEmpty()) {
+            throw new IOException("Unable to locate current database for backup");
+        }
+        try {
+            target.execSQL("PRAGMA wal_checkpoint(FULL)");
+        } catch (Throwable t) {
+            FileLog.e("AyuDatabaseImport: wal_checkpoint before backup", t);
+        }
+        File src = new File(currentPath);
+        File backupDir = new File(ApplicationLoader.applicationContext.getFilesDir(), "ayu_backups");
+        if (!backupDir.exists() && !backupDir.mkdirs()) {
+            throw new IOException("Failed to create backup directory");
+        }
+        File dst = new File(backupDir, "ayu-pre-replace-" + System.currentTimeMillis() + ".sqlite");
+        if (!AndroidUtilities.copyFile(src, dst) || !dst.isFile() || dst.length() == 0) {
+            throw new IOException("Automatic pre-replace backup failed");
+        }
+        FileLog.d("AyuDatabaseImport: saved pre-replace backup to " + dst.getAbsolutePath());
+        return dst;
+    }
+
+    private static void clearPlannedTables(SupportSQLiteDatabase target, ReplacePlan plan) {
+        // Delete child reactions before parent deleted messages to satisfy FK constraints.
+        if (plan.replaceTables.contains(REACTIONS)) {
+            target.execSQL("DELETE FROM `" + REACTIONS + "`");
+        }
+        if (plan.replaceTables.contains(DELETED)) {
+            target.execSQL("DELETE FROM `" + DELETED + "`");
+        }
+        if (plan.replaceTables.contains(EDITED)) {
+            target.execSQL("DELETE FROM `" + EDITED + "`");
+        }
+        if (plan.replaceTables.contains(DELETED_DIALOGS)) {
+            target.execSQL("DELETE FROM `" + DELETED_DIALOGS + "`");
+        }
+        if (plan.replaceTables.contains(READS)) {
+            target.execSQL("DELETE FROM `" + READS + "`");
+        }
+        if (plan.replaceTables.contains(CONTENTS_READS)) {
+            target.execSQL("DELETE FROM `" + CONTENTS_READS + "`");
+        }
+        if (plan.replaceTables.contains(LAST_SEEN)) {
+            target.execSQL("DELETE FROM `" + LAST_SEEN + "`");
+        }
     }
 
     /** Reclaims space and refreshes query planner stats on the AyuGram database. */
@@ -361,7 +571,6 @@ public final class AyuDatabaseImport {
                 return false;
             }
             SupportSQLiteDatabase db = database.getOpenHelper().getWritableDatabase();
-            ensureIndexes(db);
             db.execSQL("PRAGMA wal_checkpoint(FULL)");
             db.execSQL("PRAGMA optimize");
             db.execSQL("VACUUM");
