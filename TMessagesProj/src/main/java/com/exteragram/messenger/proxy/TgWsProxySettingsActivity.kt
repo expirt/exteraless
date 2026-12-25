@@ -81,8 +81,10 @@ class TgWsProxySettingsActivity : BaseFragment() {
     private var infoRow = -1
 
     override fun onFragmentCreate(): Boolean {
-        val ctx = context ?: return super.onFragmentCreate()
-        config = TgWsProxyConfig.load(ctx)
+        val ctx = context ?: org.telegram.messenger.ApplicationLoader.applicationContext
+        if (ctx != null) {
+            config = TgWsProxyConfig.load(ctx)
+        }
         updateRows()
         return super.onFragmentCreate()
     }
@@ -129,6 +131,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
 
     override fun createView(context: Context): View {
         config = TgWsProxyConfig.load(context)
+        updateRows()
         actionBar.setBackButtonImage(R.drawable.ic_ab_back)
         actionBar.setAllowOverlayTitle(true)
         actionBar.setTitle("TG WS Proxy")

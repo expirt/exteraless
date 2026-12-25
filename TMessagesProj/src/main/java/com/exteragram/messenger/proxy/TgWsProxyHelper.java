@@ -13,6 +13,7 @@ import android.widget.Toast;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.ui.Cells.TextCheckCell;
@@ -76,6 +77,53 @@ public final class TgWsProxyHelper {
         }
     }
 
+    public static boolean isInternalEndpoint(ProxySettings settings, Context context) {
+        if (settings == null) {
+            return false;
+        }
+        String addr = settings.getAddress();
+        if (addr == null) {
+            return false;
+        }
+        boolean isLoopback = "127.0.0.1".equals(addr) || "localhost".equalsIgnoreCase(addr) || "::1".equals(addr);
+        if (!isLoopback) {
+            return false;
+        }
+        int port = settings.getPort();
+        int activePort = TgWsProxyBridge.getBoundPort();
+        if (activePort > 0 && port == activePort) {
+            return true;
+        }
+        if (context != null) {
+            try {
+                TgWsProxyConfig cfg = TgWsProxyConfig.load(context);
+                if (port == cfg.getPort() && (addr.equals(cfg.getBindIp()) || isLoopback)) {
+                    return true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    public static void removeInternalProxyEntries(Context context) {
+        try {
+            boolean changed = false;
+            for (int i = SharedConfig.proxyList.size() - 1; i >= 0; i--) {
+                SharedConfig.ProxyInfo info = SharedConfig.proxyList.get(i);
+                if (info != null && isInternalEndpoint(info.settings, context)) {
+                    if (SharedConfig.currentProxy == info) {
+                        SharedConfig.currentProxy = null;
+                    }
+                    SharedConfig.proxyList.remove(i);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                SharedConfig.saveProxyList();
+            }
+        } catch (Throwable ignored) {}
+    }
+
     public static void applyProxyToTelegram(Context context, String host, int port, String secretWithPrefix) {
         SharedPreferences prefs = MessagesController.getGlobalMainSettings();
         SharedPreferences.Editor editor = prefs.edit();
@@ -88,6 +136,7 @@ public final class TgWsProxyHelper {
         editor.putString("proxy_secret", secretWithPrefix != null ? secretWithPrefix : "");
         editor.commit();
 
+        removeInternalProxyEntries(context);
         ProxySettings settings = buildMtprotoSettings(prefs, host, port, secretWithPrefix != null ? secretWithPrefix : "");
         if (settings != null) {
             ConnectionsManager.setProxySettings(true, settings);

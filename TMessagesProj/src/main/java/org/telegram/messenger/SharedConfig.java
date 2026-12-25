@@ -1639,7 +1639,8 @@ public class SharedConfig {
             }
             data.cleanup();
         }
-        if (currentProxy == null && proxySettings.isValid()) {
+        if (currentProxy == null && proxySettings.isValid()
+                && !com.exteragram.messenger.proxy.TgWsProxyHelper.isInternalEndpoint(proxySettings, ApplicationLoader.applicationContext)) {
             ProxyInfo info = currentProxy = new ProxyInfo(proxySettings);
             proxyList.add(0, info);
         }

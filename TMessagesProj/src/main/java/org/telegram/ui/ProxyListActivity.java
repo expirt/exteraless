@@ -718,7 +718,12 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
         if (notify) {
             proxyList.clear();
-            proxyList.addAll(SharedConfig.proxyList);
+            for (SharedConfig.ProxyInfo info : SharedConfig.proxyList) {
+                if (info != null && TgWsProxyHelper.isInternalEndpoint(info.settings, getParentActivity())) {
+                    continue;
+                }
+                proxyList.add(info);
+            }
 
             boolean checking = false;
             if (!wasCheckedAllList) {
