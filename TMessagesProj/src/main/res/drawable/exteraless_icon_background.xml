@@ -4,7 +4,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Base cream background -->
     <path
-        android:fillColor="#FFFCEDEA"
+        android:fillColor="#FFF9ECE8"
         android:pathData="M0,0h108v108h-108z"/>
+    <!-- Top-left pastel coral-pink wavy blob -->
+    <path
+        android:fillColor="#FFF5B7B4"
+        android:pathData="M0,0 L61,0 C59,8 52,8 51,16 C50,23 41,23 36,30 C30,38 22,36 16,38 C10,40 5,41 0,36 Z"/>
+    <!-- Bottom-left pastel buttercream-yellow wavy blob -->
+    <path
+        android:fillColor="#FFF9E4AC"
+        android:pathData="M0,108 L60,108 C59,100 50,99 47,91 C44,83 34,82 29,76 C23,70 15,72 9,74 C4,76 2,73 0,72 Z"/>
 </vector>
