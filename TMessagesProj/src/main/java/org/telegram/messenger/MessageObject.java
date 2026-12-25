@@ -4147,6 +4147,12 @@ public class MessageObject {
     }
 
     public void applyNewText() {
+        if (messageOwner != null) {
+            LinkedCustomEmoji.parse(messageOwner.message, messageOwner.entities);
+            if (messageOwner.reply_to != null) {
+                LinkedCustomEmoji.parse(messageOwner.reply_to.quote_text, messageOwner.reply_to.quote_entities);
+            }
+        }
         translated = false;
         summarized = false;
         applyNewText(messageOwner.message);
@@ -7357,6 +7363,12 @@ public class MessageObject {
     }
 
     public void resetLayout() {
+        if (messageOwner != null) {
+            LinkedCustomEmoji.parse(messageOwner.message, messageOwner.entities);
+            if (messageOwner.reply_to != null) {
+                LinkedCustomEmoji.parse(messageOwner.reply_to.quote_text, messageOwner.reply_to.quote_entities);
+            }
+        }
         layoutCreated = false;
     }
 

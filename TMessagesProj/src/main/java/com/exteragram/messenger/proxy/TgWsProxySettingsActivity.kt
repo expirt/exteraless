@@ -146,7 +146,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
         adapter = ListAdapter(context)
         listView.adapter = adapter
         listView.setOnItemClickListener { _, position -> onRowClick(position) }
-        root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT))
+        root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
 
         fragmentView = root
         return fragmentView
@@ -205,9 +205,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
             fakeTlsDomainRow -> showTextInput("Fake TLS Domain", config.fakeTlsDomain, InputType.TYPE_CLASS_TEXT) { v ->
                 saveAndMaybeRestart(ctx, config.copy(fakeTlsDomain = v.trim()))
             }
-            proxyProtocolRow -> showTextInput("Proxy Protocol", config.proxyProtocol, InputType.TYPE_CLASS_TEXT) { v ->
-                saveAndMaybeRestart(ctx, config.copy(proxyProtocol = v.trim()))
-            }
+            proxyProtocolRow -> saveAndMaybeRestart(ctx, config.copy(proxyProtocol = !config.proxyProtocol))
             dcIpsRow -> showTextInput("DC IPs Override", config.dcIps, InputType.TYPE_CLASS_TEXT) { v ->
                 saveAndMaybeRestart(ctx, config.copy(dcIps = v.trim()))
             }
@@ -279,7 +277,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
             setSelection(text.length)
         }
         val wrap = FrameLayout(ctx)
-        wrap.addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 20f, 12f, 20f, 8f))
+        wrap.addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat(), 0, 20f, 12f, 20f, 8f))
         AlertDialog.Builder(ctx, resourceProvider)
             .setTitle(title)
             .setView(wrap)
@@ -298,7 +296,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
             setSelection(text.length)
         }
         val wrap = FrameLayout(ctx)
-        wrap.addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 20f, 12f, 20f, 8f))
+        wrap.addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT.toFloat(), 0, 20f, 12f, 20f, 8f))
         AlertDialog.Builder(ctx, resourceProvider)
             .setTitle("Secret")
             .setView(wrap)
@@ -345,7 +343,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
         val state = TgWsProxyBridge.getState()
         return when (state) {
             TgWsProxyBridge.State.RUNNING -> "Running (${config.bindIp}:${TgWsProxyBridge.getBoundPort()})"
-            TgWsProxyBridge.State.ERROR -> "Error"
+            TgWsProxyBridge.State.STOPPING -> "Stopping..."
             TgWsProxyBridge.State.STARTING -> "Starting..."
             else -> "Stopped"
         }
@@ -366,7 +364,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
 
         override fun getItemViewType(position: Int): Int = when (position) {
             enableHeaderRow, serverHeaderRow, perfHeaderRow, cfHeaderRow, advancedHeaderRow, logsHeaderRow -> 0
-            enableRow, autoPortFallbackRow, cfProxyEnabledRow, cfProxyPriorityRow, disableSecureRow, forceTestDcRow, verboseRow -> 1
+            enableRow, autoPortFallbackRow, cfProxyEnabledRow, cfProxyPriorityRow, proxyProtocolRow, disableSecureRow, forceTestDcRow, verboseRow -> 1
             enableShadowRow, serverShadowRow, perfShadowRow, cfShadowRow, advancedShadowRow -> 3
             infoRow -> 4
             else -> 2
@@ -405,6 +403,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
                         autoPortFallbackRow -> c.setTextAndCheck("Auto Port Fallback", config.autoPortFallback, true)
                         cfProxyEnabledRow -> c.setTextAndCheck("Enable CF Proxy", config.cfProxyEnabled, true)
                         cfProxyPriorityRow -> c.setTextAndCheck("CF Proxy Priority", config.cfProxyPriority, true)
+                        proxyProtocolRow -> c.setTextAndCheck("Proxy Protocol", config.proxyProtocol, true)
                         disableSecureRow -> c.setTextAndCheck("Disable Secure Mode", config.disableSecure, true)
                         forceTestDcRow -> c.setTextAndCheck("Force Test DC", config.forceTestDc, true)
                         verboseRow -> c.setTextAndCheck("Verbose Logging", config.verbose, true)
@@ -422,8 +421,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
                         customCfDomainsRow -> s.setTextAndValue("Custom CF Domains", config.customCfDomains.ifEmpty { "None" }, true)
                         cfWorkerDomainsRow -> s.setTextAndValue("CF Worker Domains", config.cfWorkerDomains.ifEmpty { "None" }, true)
                         fakeTlsDomainRow -> s.setTextAndValue("Fake TLS Domain", config.fakeTlsDomain.ifEmpty { "None" }, false)
-                        proxyProtocolRow -> s.setTextAndValue("Proxy Protocol", config.proxyProtocol.ifEmpty { "Auto" }, true)
-                        dcIpsRow -> s.setTextAndValue("DC IPs Override", config.dcIps.ifEmpty { "Default" }, true)
+                        dcIpsRow -> s.setTextAndValue("DC IPs Override", config.dcIps.ifEmpty { "Default" }, false)
                         viewLogsRow -> s.setTextAndValue("View Logs", "Tap to open", false)
                     }
                 }
