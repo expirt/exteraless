@@ -110,6 +110,7 @@ public class OpenExteraGeneralActivity extends BaseNekoSettingsActivity {
     private int notificationBubblesRow;
     private int pushStatusRow;
     private int batteryOptimizationRow;
+    private int keepAliveGrantRow;
     private int glyphRow;
     private int notificationsDividerRow;
 
@@ -169,6 +170,7 @@ public class OpenExteraGeneralActivity extends BaseNekoSettingsActivity {
         notificationBubblesRow = addRow("disableNotificationBubbles");
         pushStatusRow = addRow("pushStatus");
         batteryOptimizationRow = addRow("batteryOptimization");
+        keepAliveGrantRow = addRow("keepAliveGrant");
         glyphRow = Build.MANUFACTURER.equalsIgnoreCase("Nothing") ? addRow("glyph") : -1;
         notificationsDividerRow = addRow();
 
@@ -249,6 +251,13 @@ public class OpenExteraGeneralActivity extends BaseNekoSettingsActivity {
 
         if (position == batteryOptimizationRow) {
             openBatteryOptimizationSettings();
+            return;
+        }
+
+        if (position == keepAliveGrantRow) {
+            if (getParentActivity() != null) {
+                com.exteragram.messenger.keepalive.KeepAliveHelper.showDialog(getParentActivity());
+            }
             return;
         }
 
@@ -844,7 +853,10 @@ public class OpenExteraGeneralActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndValue(getString(R.string.OEGeneralBatteryOptimization),
                                 getString(batteryUnrestricted()
                                         ? R.string.OEGeneralBatteryOptimizationOff
-                                        : R.string.OEGeneralBatteryOptimizationOn), glyphRow != -1);
+                                        : R.string.OEGeneralBatteryOptimizationOn), true);
+                    } else if (position == keepAliveGrantRow) {
+                        com.exteragram.messenger.keepalive.KeepAliveHelper.bindSettingsCell(cell, getParentActivity());
+                        cell.setNeedDivider(glyphRow != -1);
                     } else if (position == savePathRow) {
                         String path = NekoConfig.customSavePath.String();
                         cell.setTextAndValue(getString(R.string.OEGeneralSavePath),
@@ -924,7 +936,7 @@ public class OpenExteraGeneralActivity extends BaseNekoSettingsActivity {
             } else if (position == dnsTypeRow || position == customDoHRow
                     || position == pushServiceTypeRow || position == pushGatewayRow
                     || position == mapProviderRow || position == mapPreviewRow
-                    || position == pushStatusRow || position == batteryOptimizationRow
+                    || position == pushStatusRow || position == batteryOptimizationRow || position == keepAliveGrantRow
                     || position == savePathRow || position == showIdAndDcRow
                     || position == glyphRow) {
                 return TYPE_SETTINGS;

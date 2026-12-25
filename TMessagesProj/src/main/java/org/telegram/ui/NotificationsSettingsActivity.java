@@ -104,6 +104,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
     private int accountsInfoRow;
 
     private int notificationsServiceRow;
+    private int keepAliveGrantRow;
     private int notificationsServiceConnectionRow;
 
     private int notificationsSectionRow;
@@ -217,6 +218,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
         otherSectionRow = rowCount++;
         notificationsServiceRow = rowCount++;
         notificationsServiceConnectionRow = rowCount++;
+        keepAliveGrantRow = rowCount++;
         androidAutoAlertRow = -1;
         repeatRow = rowCount++;
         resetSection2Row = rowCount++;
@@ -773,6 +775,11 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                 editor.putBoolean("pushService", !enabled);
                 editor.commit();
                 ApplicationLoader.startPushService();
+            } else if (position == keepAliveGrantRow) {
+                if (getParentActivity() != null) {
+                    com.exteragram.messenger.keepalive.KeepAliveHelper.showDialog(getParentActivity());
+                }
+                return;
             } else if (position == callsVibrateRow) {
                 if (getParentActivity() == null) {
                     return;
@@ -1195,8 +1202,11 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                         } else {
                             value = LocaleController.formatPluralString("Hours", minutes / 60);
                         }
-                        textCell.setTextAndValue(getString("RepeatNotifications", R.string.RepeatNotifications), value, updateRepeatNotifications, false);
+                        textCell.setTextAndValue(getString("RepeatNotifications", R.string.RepeatNotifications), value, updateRepeatNotifications, true);
                         updateRepeatNotifications = false;
+                    } else if (position == keepAliveGrantRow) {
+                        com.exteragram.messenger.keepalive.KeepAliveHelper.bindSettingsCell(textCell, getParentActivity());
+                        textCell.setNeedDivider(false);
                     }
                     break;
                 }
