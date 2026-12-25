@@ -39,6 +39,14 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Cache Python/Chaquopy pip wheels
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements*.txt', '**/build.gradle') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
       - name: Install system deps
         run: sudo apt-get update && sudo apt-get install -y nasm
 
@@ -66,10 +74,22 @@ jobs:
             cargo install cargo-ndk --locked
           fi
 
+      - name: Cache prebuilt libtgwsproxy.so (arm64-v8a)
+        id: tgws_so_cache
+        uses: actions/cache@v4
+        with:
+          path: TMessagesProj/src/main/jniLibs/arm64-v8a/libtgwsproxy.so
+          key: ${{ runner.os }}-tgws-so-${{ github.ref_name == 'main' && 'full' || 'thin' }}-${{ hashFiles('native/tgwsproxy/Cargo.toml', 'native/tgwsproxy/Cargo.lock', 'native/tgwsproxy/src/**') }}
+
       - name: Build libtgwsproxy.so (arm64-v8a)
+        if: steps.tgws_so_cache.outputs.cache-hit != 'true'
         working-directory: native/tgwsproxy
         run: |
           mkdir -p ../../TMessagesProj/src/main/jniLibs/arm64-v8a
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            export CARGO_PROFILE_RELEASE_LTO=thin
+            export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4
+          fi
           cargo ndk -t arm64-v8a -o ../../TMessagesProj/src/main/jniLibs build --release
 
       - name: Decode local.properties
@@ -111,7 +131,7 @@ jobs:
             exit 1
           fi
           echo "Selected Gradle task: :TMessagesProj:$TARGET"
-          ./gradlew ":TMessagesProj:$TARGET" --no-daemon
+          ./gradlew ":TMessagesProj:$TARGET" --no-daemon --build-cache --parallel
 
       - name: Sign APK with custom keystore (supports BKS, PKCS12, JKS)
         env:
