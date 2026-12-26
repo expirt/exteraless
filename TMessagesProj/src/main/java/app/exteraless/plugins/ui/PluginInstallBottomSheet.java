@@ -15,6 +15,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -171,10 +172,26 @@ public class PluginInstallBottomSheet extends com.exteragram.messenger.plugins.u
                 }
                 PluginAiReview.review(context, resourcesProvider, file, plugin, capabilities);
             });
-            chips.addView(review, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36));
+            chips.addView(review, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36, 0, 0, 8, 0));
+        }
+        if (plugin != null && !TextUtils.isEmpty(plugin.description)) {
+            TextView translate = createChip(context, R.drawable.msg_translate, "Translate");
+            translate.setOnClickListener(v -> {
+                if (!AiController.canUseAI() && !PluginAiReview.isTranslationCached(plugin)) {
+                    BulletinFactory.of(container, resourcesProvider).createSimpleBulletin(
+                            R.raw.chats_infotip, getString(R.string.OEAiNotConfigured),
+                            getString(R.string.Settings), this::openAiSettings).show();
+                    return;
+                }
+                PluginAiReview.translateDescription(context, resourcesProvider, plugin);
+            });
+            chips.addView(translate, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36));
         }
         if (chips.getChildCount() > 0) {
-            content.addView(chips, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 36, 0, 16, 0, 0));
+            HorizontalScrollView chipsScroll = new HorizontalScrollView(context);
+            chipsScroll.setHorizontalScrollBarEnabled(false);
+            chipsScroll.addView(chips, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36));
+            content.addView(chipsScroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36, 0, 16, 0, 0));
         }
 
         if (plugin != null && plugin.requires != null && !plugin.requires.isEmpty()) {

@@ -108,6 +108,48 @@ public final class PluginAiReview {
         });
     }
 
+    private static final String TRANSLATE_ROLE = "You are a concise translator for Telegram plugin descriptions. Translate accurately and naturally into the requested language. Return only the translation, with no extra commentary or security analysis.";
+    private static final java.util.Map<String, Cached> TRANSLATE_CACHE = new java.util.LinkedHashMap<>();
+
+    public static boolean isTranslationCached(Plugin plugin) {
+        if (plugin == null || TextUtils.isEmpty(plugin.description)) {
+            return false;
+        }
+        String key = translateCacheKey(plugin);
+        synchronized (PluginAiReview.class) {
+            Cached c = TRANSLATE_CACHE.get(key);
+            return c != null && (System.currentTimeMillis() - c.at) < 30 * 60 * 1000L;
+        }
+    }
+
+    public static void translateDescription(Context context, Theme.ResourcesProvider resourcesProvider, Plugin plugin) {
+        if (context == null || plugin == null || TextUtils.isEmpty(plugin.description)) {
+            return;
+        }
+        String lang = language();
+        String key = translateCacheKey(plugin);
+        String cachedText;
+        synchronized (PluginAiReview.class) {
+            Cached c = TRANSLATE_CACHE.get(key);
+            cachedText = (c != null && (System.currentTimeMillis() - c.at) < 30 * 60 * 1000L) ? c.answer : null;
+        }
+        String title = !TextUtils.isEmpty(plugin.name) ? plugin.name : plugin.id;
+        String prompt = "Translate the following plugin title and description into " + lang + ".\n\n"
+                + "Title: " + (title != null ? title : "") + "\n"
+                + "Description: " + plugin.description;
+        Role role = new Role("Translate", TRANSLATE_ROLE);
+        AiResponseSheet.show(context, resourcesProvider, prompt, false, null, role, false,
+                cachedText, answer -> {
+                    synchronized (PluginAiReview.class) {
+                        TRANSLATE_CACHE.put(key, new Cached(answer, System.currentTimeMillis()));
+                    }
+                });
+    }
+
+    private static String translateCacheKey(Plugin plugin) {
+        return (plugin.id != null ? plugin.id : plugin.name) + "|" + plugin.description.hashCode() + "|" + language();
+    }
+
     private static String cacheKey(File file) {
         return file.getAbsolutePath() + "|" + file.length() + "|" + file.lastModified()
                 + "|" + language() + "|" + AiConfig.getDisableTools();
