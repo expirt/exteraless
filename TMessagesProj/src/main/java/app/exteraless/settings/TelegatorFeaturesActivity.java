@@ -68,6 +68,8 @@ public class TelegatorFeaturesActivity extends BaseFragment {
                 "Continue downloading files after leaving a chat", TelegatorFeaturesConfig.KEEP_BACKGROUND_DOWNLOADS));
         entries.add(new Entry(TYPE_VALUE, "Photo Upload Quality",
                 "Override outgoing JPEG compression", TelegatorFeaturesConfig.JPEG_UPLOAD_QUALITY));
+        entries.add(new Entry(TYPE_CHECK, "Rename Files Before Sending",
+                "Edit file name before uploading a document", TelegatorFeaturesConfig.RENAME_FILE_BEFORE_SEND));
         entries.add(new Entry(TYPE_CHECK, "Always Show Download Manager",
                 "Keep download manager shortcut accessible", TelegatorFeaturesConfig.ALWAYS_SHOW_DOWNLOAD_MANAGER));
         entries.add(new Entry(TYPE_SHADOW, null, null, null));
@@ -110,12 +112,47 @@ public class TelegatorFeaturesActivity extends BaseFragment {
         if (getParentActivity() == null) {
             return;
         }
-        final int[] values = {0, 85, 90, 95, 100};
-        final CharSequence[] labels = {"Default", "85%", "90%", "95%", "100% (Lossless-like)"};
-        new AlertDialog.Builder(getParentActivity(), resourceProvider)
-                .setTitle("Photo Upload Quality")
-                .setItems(labels, (d, which) -> {
-                    TelegatorFeaturesConfig.setJpegQuality(values[which]);
+        Context ctx = getParentActivity();
+        int initial = Math.max(0, Math.min(100, TelegatorFeaturesConfig.getJpegQuality()));
+        final int[] pending = {initial};
+
+        android.widget.LinearLayout wrap = new android.widget.LinearLayout(ctx);
+        wrap.setOrientation(android.widget.LinearLayout.VERTICAL);
+        wrap.setPadding(org.telegram.messenger.AndroidUtilities.dp(24),
+                org.telegram.messenger.AndroidUtilities.dp(12),
+                org.telegram.messenger.AndroidUtilities.dp(24),
+                org.telegram.messenger.AndroidUtilities.dp(8));
+
+        android.widget.TextView label = new android.widget.TextView(ctx);
+        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 16);
+        label.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        label.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider));
+        label.setText(initial == 0 ? "0% (Default)" : (initial + "%"));
+        wrap.addView(label, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+
+        android.widget.SeekBar seek = new android.widget.SeekBar(ctx);
+        seek.setMax(100);
+        seek.setProgress(initial);
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                pending[0] = progress;
+                label.setText(progress == 0 ? "0% (Default)" : (progress + "%"));
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
+        });
+        wrap.addView(seek, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        new AlertDialog.Builder(ctx, resourceProvider)
+                .setTitle("Photo Upload Quality (0%–100%)")
+                .setView(wrap)
+                .setPositiveButton("Save", (d, w) -> {
+                    TelegatorFeaturesConfig.setJpegQuality(pending[0]);
                     if (rowView instanceof TextSettingsCell) {
                         ((TextSettingsCell) rowView).setTextAndValue("Photo Upload Quality", TelegatorFeaturesConfig.getJpegQualityLabel(), true);
                     }

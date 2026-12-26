@@ -17,6 +17,7 @@ public final class TelegatorFeaturesConfig {
     public static final String KEEP_BACKGROUND_DOWNLOADS = "keep_bg_downloads";
     public static final String JPEG_UPLOAD_QUALITY = "jpeg_upload_quality"; // 0=default, 85/90/95/100
     public static final String ALWAYS_SHOW_DOWNLOAD_MANAGER = "always_show_download_manager";
+    public static final String RENAME_FILE_BEFORE_SEND = "rename_file_before_send";
 
     // Chats & Messages
     public static final String ONLINE_DOT_IN_CHAT = "online_dot_in_chat";
