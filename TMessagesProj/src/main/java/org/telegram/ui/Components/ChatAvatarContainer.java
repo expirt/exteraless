@@ -95,6 +95,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private Integer storiesForceState;
     private int avatarSizeInDp = 42;
     public BackupImageView avatarImageView;
+    private android.graphics.Paint onlineDotPaint;
+    private android.graphics.Paint onlineDotBorderPaint;
     private ActionBarMenuItem avatarOptionsMenuItem;
     private boolean avatarImageIsHidden;
     private SimpleTextView titleTextView;
@@ -524,6 +526,27 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         final float s = bounce.getScale(.02f);
         canvas.scale(s, s, getPivotX(), getHeight() - ActionBar.getCurrentActionBarHeight() / 2f);
         super.dispatchDraw(canvas);
+        if (avatarImageView != null && avatarImageView.getVisibility() == VISIBLE
+                && app.exteraless.settings.TelegatorFeaturesConfig.isEnabled(app.exteraless.settings.TelegatorFeaturesConfig.ONLINE_DOT_IN_CHAT)
+                && parentFragment != null) {
+            TLRPC.User chatUser = parentFragment.getCurrentUser();
+            if (chatUser != null && !chatUser.bot && !chatUser.self && !UserObject.isDeleted(chatUser)
+                    && chatUser.status != null
+                    && chatUser.status.expires > ConnectionsManager.getInstance(currentAccount).getCurrentTime()) {
+                if (onlineDotPaint == null) {
+                    onlineDotPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                    onlineDotPaint.setColor(0xFF4AD964);
+                    onlineDotBorderPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                }
+                onlineDotBorderPaint.setColor(Theme.getColor(Theme.key_actionBarDefault, resourcesProvider));
+                float r = dp(5.0f);
+                float border = dp(2.0f);
+                float cx = avatarImageView.getX() + avatarImageView.getWidth() - r * 0.7f;
+                float cy = avatarImageView.getY() + avatarImageView.getHeight() - r * 0.7f;
+                canvas.drawCircle(cx, cy, r + border, onlineDotBorderPaint);
+                canvas.drawCircle(cx, cy, r, onlineDotPaint);
+            }
+        }
         canvas.restore();
     }
 

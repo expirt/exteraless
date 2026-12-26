@@ -739,6 +739,9 @@ public class FileLoader extends BaseController {
     }
 
     public void changePriority(int priority, final TLRPC.Document document, final SecureDocument secureDocument, final WebFile webDocument, final TLRPC.FileLocation location, final String locationExt, String name) {
+        if (priority == PRIORITY_LOW && app.exteraless.settings.TelegatorFeaturesConfig.isEnabled(app.exteraless.settings.TelegatorFeaturesConfig.KEEP_BACKGROUND_DOWNLOADS)) {
+            return;
+        }
         if (location == null && document == null && webDocument == null && secureDocument == null && TextUtils.isEmpty(name)) {
             return;
         }

@@ -38,6 +38,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int privacyRow;
     private int aiRow;
     private int pluginsRow;
+    private int telegatorFeaturesRow;
     private int otherRow;
     private int categoriesDividerRow;
 
@@ -59,6 +60,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         privacyRow = addRow("privacy");
         aiRow = addRow("ai");
         pluginsRow = addRow("plugins");
+        telegatorFeaturesRow = addRow("telegatorFeatures");
         otherRow = addRow("other");
         categoriesDividerRow = addRow();
 
@@ -185,6 +187,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new OpenExteraAiHubActivity());
         } else if (position == pluginsRow) {
             presentFragment(new app.exteraless.plugins.ui.PluginsActivity());
+        } else if (position == telegatorFeaturesRow) {
+            presentFragment(new TelegatorFeaturesActivity());
         } else if (position == otherRow) {
             presentFragment(new OpenExteraOtherActivity());
         } else if (position == channelRow) {
@@ -241,6 +245,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAiAndTranslate), R.drawable.ai_chat, true);
                     } else if (position == pluginsRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraPlugins), R.drawable.msg_plugins, true);
+                    } else if (position == telegatorFeaturesRow) {
+                        cell.setTextAndIcon("Telegator Features", R.drawable.msg_settings, true);
                     } else if (position == otherRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraOther), R.drawable.msg_fave, false);
                     } else if (position == channelRow) {
