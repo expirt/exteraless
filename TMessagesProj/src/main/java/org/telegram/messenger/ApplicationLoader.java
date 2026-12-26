@@ -432,7 +432,6 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             return;
         }
         installCrashReportFilter();
-        app.exteraless.omnibackup.OmniBackupManager.applyPendingRestoreIfPresent(this);
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();

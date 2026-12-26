@@ -388,14 +388,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
         startMessagingButton.setPadding(dp(34), 0, dp(34), 0);
         frameContainerView.addView(startMessagingButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 16, 0, 16, 76));
 
-        TextView omniRestoreButton = new TextView(context);
-        omniRestoreButton.setText("Omni-Restore");
-        omniRestoreButton.setGravity(Gravity.CENTER);
-        omniRestoreButton.setTypeface(AndroidUtilities.bold());
-        omniRestoreButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        omniRestoreButton.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
-        omniRestoreButton.setOnClickListener(view -> app.exteraless.omnibackup.OmniBackupActivity.promptPickRestoreFile(this));
-        frameContainerView.addView(omniRestoreButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM, 16, 0, 16, 28));
         startMessagingButton.setOnClickListener(view -> {
             if (startPressed) {
                 return;
@@ -450,9 +442,6 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
         super.onActivityResultFragment(requestCode, resultCode, data);
-        if (requestCode == 9402 && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
-            app.exteraless.omnibackup.OmniBackupActivity.handleRestoreFilePicked(this, data.getData());
-        }
     }
 
     @Override

@@ -555,6 +555,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int nkbtn_edit_and_forward = 2042;
     private final static int nkbtn_clearDeleted = 2100;
     private final static int nkbtn_viewDeleted = 2101;
+    private final static int nkbtn_ghost_exclusion = 2102;
     private final static int nkbtn_removeDeletedQuote = 2102;
 
     public int shareAlertDebugMode = DEBUG_SHARE_ALERT_MODE_NORMAL;
@@ -5182,7 +5183,7 @@ public class ChatActivity extends BaseFragment implements
                 RLottieDrawable drawable = new RLottieDrawable(R.raw.boosts, dp(24), dp(24));
                 if (NaConfig.INSTANCE.getChatMenuItemBoostGroup().Bool()) headerItem.lazilyAddSubItem(boost_group, drawable, LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.BoostingBoostChannelMenu : R.string.BoostingBoostGroupMenu));
             }
-            translateItem = headerItem.lazilyAddSubItem(translate, LlmConfig.llmIsDefaultProvider() ? R.drawable.magic_stick_solar : R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
+            translateItem = app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_TRANSLATE) ? headerItem.lazilyAddSubItem(translate, LlmConfig.llmIsDefaultProvider() ? R.drawable.magic_stick_solar : R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage)) : null;
             updateTranslateItemVisibility();
             /*if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
@@ -5209,26 +5210,32 @@ public class ChatActivity extends BaseFragment implements
             if (currentChat != null && !isTopic) {
                 viewAsTopics = headerItem.lazilyAddSubItem(view_as_topics, R.drawable.msg_topics, LocaleController.getString("TopicViewAsTopics", R.string.TopicViewAsTopics));
             }
-            if (themeDelegate.isThemeChangeAvailable(true)) {
+            if (themeDelegate.isThemeChangeAvailable(true) && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_WALLPAPER)) {
                 headerItem.lazilyAddSubItem(change_colors, R.drawable.msg_background, LocaleController.getString(R.string.SetWallpapers));
             }
             if (currentUser != null && currentUser.self && getDialogId() != UserObject.VERIFY) {
                 headerItem.lazilyAddSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
             }
-            if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
+            if (!isTopic && !ChatObject.isMonoForum(currentChat) && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_CLEAR_HISTORY)) {
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
             boolean addedSettings = false;
-            if (NaConfig.INSTANCE.getChatMenuItemToBeginning().Bool()) headerItem.lazilyAddSubItem(to_the_beginning, R.drawable.ic_upward, getString(R.string.ToTheBeginning));
-            if (NaConfig.INSTANCE.getChatMenuItemGoToMessage().Bool()) headerItem.lazilyAddSubItem(to_the_message, R.drawable.msg_go_up, getString(R.string.ToTheMessage));
+            if (NaConfig.INSTANCE.getChatMenuItemToBeginning().Bool() && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_TO_BEGINNING)) headerItem.lazilyAddSubItem(to_the_beginning, R.drawable.ic_upward, getString(R.string.ToTheBeginning));
+            if (NaConfig.INSTANCE.getChatMenuItemGoToMessage().Bool() && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_GO_TO_MESSAGE)) headerItem.lazilyAddSubItem(to_the_message, R.drawable.msg_go_up, getString(R.string.ToTheMessage));
             if (NaConfig.INSTANCE.getShowAddToBookmark().Bool()) {
                 bookmarksItem = headerItem.lazilyAddSubItem(nkbtn_bookmarks_manager, R.drawable.msg_fave, getString(R.string.BookmarksManager));
                 headerItem.setSubItemShown(nkbtn_bookmarks_manager, BookmarksHelper.getBookmarkedMessageIds(currentAccount, dialog_id).length > 0);
             }
-            hideTitleItem = NaConfig.INSTANCE.getChatMenuItemHideTitle().Bool() ? headerItem.lazilyAddSubItem(nkheaderbtn_hide_title, R.drawable.hide_title, getString(R.string.HideTitle)) : null;
-            if (NaConfig.INSTANCE.getChatMenuItemViewDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) headerItem.lazilyAddSubItem(nkbtn_viewDeleted, R.drawable.msg_view_file, getString(R.string.ViewDeleted));
-            if (NaConfig.INSTANCE.getChatMenuItemClearDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) headerItem.lazilyAddSubItem(nkbtn_clearDeleted, R.drawable.msg_clear, getString(R.string.ClearDeleted));
+            hideTitleItem = (NaConfig.INSTANCE.getChatMenuItemHideTitle().Bool() && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_HIDE_TITLE)) ? headerItem.lazilyAddSubItem(nkheaderbtn_hide_title, R.drawable.hide_title, getString(R.string.HideTitle)) : null;
+            if (NaConfig.INSTANCE.getChatMenuItemViewDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_VIEW_DELETED)) headerItem.lazilyAddSubItem(nkbtn_viewDeleted, R.drawable.msg_view_file, getString(R.string.ViewDeleted));
+            if (NaConfig.INSTANCE.getChatMenuItemClearDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_CLEAR_DELETED)) headerItem.lazilyAddSubItem(nkbtn_clearDeleted, R.drawable.msg_clear, getString(R.string.ClearDeleted));
+            if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_GHOST_EXCLUSION)) {
+                boolean ghostExcluded = com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(dialog_id)
+                        || com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeTypingExclusion(dialog_id);
+                headerItem.lazilyAddSubItem(nkbtn_ghost_exclusion, R.drawable.msg_secret,
+                        ghostExcluded ? "Remove Ghost Exclusion" : "Exclude from Ghost Mode");
+            }
             if (NaConfig.INSTANCE.getChatMenuItemDeleteOwnMessages().Bool() && (ChatObject.isMegagroup(currentChat) || currentChat != null && !ChatObject.isChannel(currentChat))) {
                 headerItem.lazilyAddSubItem(nkheaderbtn_zibi, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteAllFromSelf));
             }
@@ -49650,7 +49657,16 @@ public class ChatActivity extends BaseFragment implements
             if (button != null) {
                 button.setTextColor(Theme.getColor(Theme.key_dialogTextRed));
             }
-        } else if (id == nkbtn_viewDeleted) {
+        } else if (id == nkbtn_ghost_exclusion) {
+                            boolean currentlyExcluded = com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(dialog_id)
+                                    || com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeTypingExclusion(dialog_id);
+                            boolean next = !currentlyExcluded;
+                            com.radolyn.ayugram.utils.AyuGhostPreferences.setGhostModeReadExclusion(dialog_id, next);
+                            com.radolyn.ayugram.utils.AyuGhostPreferences.setGhostModeTypingExclusion(dialog_id, next);
+                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(
+                                    R.raw.chats_infotip,
+                                    next ? "Chat excluded from Ghost Mode" : "Ghost Mode re-enabled for this chat").show();
+                        } else if (id == nkbtn_viewDeleted) {
             presentFragment(new AyuViewDeleted(dialog_id));
         } else if (id == nkbtn_bookmarks_manager) {
             presentFragment(new BookmarksActivity(dialog_id));

@@ -86,6 +86,8 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
 
     private SimpleActionBarDoneButton doneButton;
     private EditTextCell firstNameField;
+    private long pendingCustomEmojiId = 0L;
+    private boolean customEmojiChanged = false;
     private EditTextCell lastNameField;
     private EditTextCell noteField;
     private BackupImageView avatarImage;
@@ -212,6 +214,10 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
                         user.contact = true;
                         final TLRPC.TL_textWithEntities note = noteField.getTextWithEntities();
                         getMessagesController().putUser(user, false);
+                        if (customEmojiChanged) {
+                            app.exteraless.contacts.ContactCustomEmoji.set(user_id, pendingCustomEmojiId);
+                            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
+                        }
                         getContactsController().addContact(user, note, needAddException && checkShare);
                         SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
                         preferences.edit().putInt("dialog_bar_vis3" + user_id, 3).commit();
@@ -300,6 +306,60 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         firstNameField.editText.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         ThemeBind.backgroundColor(firstNameField, Theme.key_windowBackgroundWhite, getResourceProvider());
         firstNameField.setDivider(true);
+        Long existingEmoji = app.exteraless.contacts.ContactCustomEmoji.get(user_id);
+        pendingCustomEmojiId = existingEmoji != null ? existingEmoji : 0L;
+        android.widget.ImageView emojiPickerBtn = new android.widget.ImageView(context);
+        emojiPickerBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        emojiPickerBtn.setImageResource(pendingCustomEmojiId != 0L ? R.drawable.msg_emoji_smiles : R.drawable.input_smile);
+        emojiPickerBtn.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                Theme.getColor(pendingCustomEmojiId != 0L ? Theme.key_windowBackgroundWhiteBlueIcon : Theme.key_windowBackgroundWhiteGrayIcon),
+                android.graphics.PorterDuff.Mode.SRC_IN));
+        emojiPickerBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector)));
+        emojiPickerBtn.setOnClickListener(v -> {
+            org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider);
+            b.setTitle("Contact Custom Emoji");
+            CharSequence[] opts = pendingCustomEmojiId != 0L
+                    ? new CharSequence[]{"Set Custom Emoji ID", "Remove Custom Emoji"}
+                    : new CharSequence[]{"Set Custom Emoji ID"};
+            b.setItems(opts, (d, which) -> {
+                if (which == 1) {
+                    pendingCustomEmojiId = 0L;
+                    customEmojiChanged = true;
+                    emojiPickerBtn.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                            Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon),
+                            android.graphics.PorterDuff.Mode.SRC_IN));
+                    return;
+                }
+                org.telegram.ui.Components.EditTextBoldCursor et = new org.telegram.ui.Components.EditTextBoldCursor(context);
+                et.setHint("Paste custom emoji document ID");
+                et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                if (pendingCustomEmojiId != 0L) {
+                    et.setText(String.valueOf(pendingCustomEmojiId));
+                }
+                et.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+                et.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
+                android.widget.FrameLayout wrap = new android.widget.FrameLayout(context);
+                wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+                wrap.addView(et, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider)
+                        .setTitle("Custom Emoji ID")
+                        .setView(wrap)
+                        .setPositiveButton("Save", (d2, w2) -> {
+                            try {
+                                String raw = et.getText().toString().trim();
+                                pendingCustomEmojiId = raw.isEmpty() ? 0L : Long.parseLong(raw);
+                                customEmojiChanged = true;
+                                emojiPickerBtn.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                                        Theme.getColor(pendingCustomEmojiId != 0L ? Theme.key_windowBackgroundWhiteBlueIcon : Theme.key_windowBackgroundWhiteGrayIcon),
+                                        android.graphics.PorterDuff.Mode.SRC_IN));
+                            } catch (Exception ignored) {}
+                        })
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            });
+            b.show();
+        });
+        firstNameField.addView(emojiPickerBtn, LayoutHelper.createFrame(44, 44, android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
         firstNameField.editText.setOnEditorActionListener((textView, i, keyEvent) -> {
             if (i == EditorInfo.IME_ACTION_NEXT) {
                 lastNameField.editText.requestFocus();

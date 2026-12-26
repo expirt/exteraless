@@ -177,6 +177,10 @@ public class UserObject {
         if (user == null) {
             return null;
         }
+        Long contactCustom = app.exteraless.contacts.ContactCustomEmoji.get(user.id);
+        if (contactCustom != null && contactCustom != 0) {
+            return contactCustom;
+        }
         Long server = getEmojiStatusDocumentId(user.emoji_status);
         if (server != null && server != 0) {
             return server;

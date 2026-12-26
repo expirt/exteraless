@@ -38,7 +38,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private int privacyRow;
     private int aiRow;
     private int pluginsRow;
-    private int omniBackupRow;
     private int otherRow;
     private int categoriesDividerRow;
 
@@ -60,7 +59,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         privacyRow = addRow("privacy");
         aiRow = addRow("ai");
         pluginsRow = addRow("plugins");
-        omniBackupRow = addRow("omniBackup");
         otherRow = addRow("other");
         categoriesDividerRow = addRow();
 
@@ -187,8 +185,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new OpenExteraAiHubActivity());
         } else if (position == pluginsRow) {
             presentFragment(new app.exteraless.plugins.ui.PluginsActivity());
-        } else if (position == omniBackupRow) {
-            presentFragment(new app.exteraless.omnibackup.OmniBackupActivity());
         } else if (position == otherRow) {
             presentFragment(new OpenExteraOtherActivity());
         } else if (position == channelRow) {
@@ -245,8 +241,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAiAndTranslate), R.drawable.ai_chat, true);
                     } else if (position == pluginsRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraPlugins), R.drawable.msg_plugins, true);
-                    } else if (position == omniBackupRow) {
-                        cell.setTextAndIcon("Omni-Backup", R.drawable.msg_archive, true);
                     } else if (position == otherRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraOther), R.drawable.msg_fave, false);
                     } else if (position == channelRow) {

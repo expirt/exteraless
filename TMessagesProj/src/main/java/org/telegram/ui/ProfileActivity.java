@@ -13731,26 +13731,40 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     createSaveExclusionItem(userId);
                     createMessageFilterItem();
                     createExtraItems(otherItem);
-                    if (!TextUtils.isEmpty(user.phone)) {
+                    if (!TextUtils.isEmpty(user.phone) && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_SHARE_CONTACT)) {
                         otherItem.addSubItem(share_contact, R.drawable.msg_share, LocaleController.getString(R.string.ShareContact));
                     }
                     boolean customFiltered = AyuFilter.getCustomFilteredUsersList().contains(userId);
-                    otherItem.addSubItem(shadow_ban, R.drawable.hide_title, getString(customFiltered ? R.string.UnshadowBan : R.string.ShadowBan));
-                    otherItem.addSubItem(block_contact, !userBlocked ? R.drawable.msg_block : R.drawable.msg_block, !userBlocked ? LocaleController.getString(R.string.BlockContact) : LocaleController.getString(R.string.Unblock));
-                    otherItem.addSubItem(edit_contact, R.drawable.msg_edit, LocaleController.getString(R.string.EditContact));
-                    otherItem.addSubItem(delete_contact, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteContact));
+                    if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_SHADOW_BAN)) {
+                        otherItem.addSubItem(shadow_ban, R.drawable.hide_title, getString(customFiltered ? R.string.UnshadowBan : R.string.ShadowBan));
+                    }
+                    if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_BLOCK_USER)) {
+                        otherItem.addSubItem(block_contact, !userBlocked ? R.drawable.msg_block : R.drawable.msg_block, !userBlocked ? LocaleController.getString(R.string.BlockContact) : LocaleController.getString(R.string.Unblock));
+                    }
+                    if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_EDIT_CONTACT)) {
+                        otherItem.addSubItem(edit_contact, R.drawable.msg_edit, LocaleController.getString(R.string.EditContact));
+                    }
+                    if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_DELETE_CONTACT)) {
+                        otherItem.addSubItem(delete_contact, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteContact));
+                    }
                 }
                 if (!UserObject.isDeleted(user) && !isBot && currentEncryptedChat == null && !userBlocked && userId != 333000 && userId != 777000 && userId != 42777) {
                     if (!BuildVars.IS_BILLING_UNAVAILABLE && !user.self && !user.bot && !MessagesController.isSupportUser(user) && !getMessagesController().premiumPurchaseBlocked()) {
                         StarsController.getInstance(currentAccount).loadStarGifts();
-                        otherItem.addSubItem(gift_premium, R.drawable.msg_gift_premium, LocaleController.getString(R.string.ProfileSendAGift));
+                        if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_SEND_GIFT)) {
+                            otherItem.addSubItem(gift_premium, R.drawable.msg_gift_premium, LocaleController.getString(R.string.ProfileSendAGift));
+                        }
                         giftAction = true;
                     }
                     if (getMessagesController().config.walletAvailable.get() && !MessagesController.isSupportUser(user) && !UserObject.isService(user.id)) {
-                        otherItem.addSubItem(send_money, R.drawable.ic_gram, LocaleController.getString(R.string.WalletSendMoney));
+                        if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_SEND_MONEY)) {
+                            otherItem.addSubItem(send_money, R.drawable.ic_gram, LocaleController.getString(R.string.WalletSendMoney));
+                        }
                     }
-                    otherItem.addSubItem(start_secret_chat, R.drawable.msg_secret, LocaleController.getString(R.string.StartEncryptedChat));
-                    otherItem.setSubItemShown(start_secret_chat, DialogObject.isEmpty(getMessagesController().isUserContactBlocked(userId)));
+                    if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_START_SECRET)) {
+                        otherItem.addSubItem(start_secret_chat, R.drawable.msg_secret, LocaleController.getString(R.string.StartEncryptedChat));
+                        otherItem.setSubItemShown(start_secret_chat, DialogObject.isEmpty(getMessagesController().isUserContactBlocked(userId)));
+                    }
 
                     if (userInfo != null && getUserConfig().isPremium()) {
                         otherItem.addSubItem(enable_no_forwards, R.drawable.menu_share_off_24, getString(R.string.DisableSharing));
@@ -14039,11 +14053,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void createExtraItems(ActionBarMenuItem menu) {
-        if (!FiltersListBottomSheet.getCanAddDialogFilters(this, getDialogId()).isEmpty()) {
+        if (!FiltersListBottomSheet.getCanAddDialogFilters(this, getDialogId()).isEmpty() && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_ADD_TO_FOLDER)) {
             menu.addSubItem(add_to_folder, R.drawable.msg_folders, getString(R.string.FilterAddTo));
         }
-        menu.addSubItem(clear_cache, R.drawable.msg_clear, getString(R.string.ClearCache));
-        if (userId == 0 && !ChatObject.hasAdminRights(currentChat)) {
+        if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_CLEAR_CACHE)) {
+            menu.addSubItem(clear_cache, R.drawable.msg_clear, getString(R.string.ClearCache));
+        }
+        if (userId == 0 && !ChatObject.hasAdminRights(currentChat) && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_REPORT)) {
             menu.addSubItem(report, R.drawable.msg_report, getString(R.string.ReportChat)).setColors(getThemedColor(Theme.key_text_RedRegular), getThemedColor(Theme.key_text_RedRegular));
         }
         otherItem.addColoredGap();

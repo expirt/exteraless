@@ -160,6 +160,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
     // Links
     private int linksHeaderRow;
     private int appNavigationRow;
+    private int customizeMenusRow;
     private int iconPacksRow;
     private int appIconRow;
     private int emojiSetsRow;
@@ -232,6 +233,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         // до секции общего вида.
         linksHeaderRow = addRow("linksHeader");
         appNavigationRow = addRow("appNavigation");
+        customizeMenusRow = addRow("customizeMenus");
         iconPacksRow = addRow("iconPacks");
         appIconRow = addRow("AppIcon", "appIcon");
         emojiSetsRow = addRow("EmojiSets", "emojiSets");
@@ -656,6 +658,9 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
             return;
         } else if (position == appNavigationRow) {
             presentFragment(new OpenExteraAppNavigationActivity());
+            return;
+        } else if (position == customizeMenusRow) {
+            presentFragment(new CustomizeMenuOptionsActivity());
             return;
         } else if (position == emojiSetsRow) {
             presentFragment(new NekoEmojiSettingsActivity());
@@ -1195,6 +1200,8 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                     TextDetailSettingsCell cell = (TextDetailSettingsCell) holder.itemView;
                     if (position == appNavigationRow) {
                         cell.setTextAndValueAndIcon(getString(R.string.OEAppearanceNavigation), getString(R.string.OEAppearanceNavigationSub), R.drawable.msg_newphone, true);
+                    } else if (position == customizeMenusRow) {
+                        cell.setTextAndValueAndIcon("Customize Contact & Conversation Options", "Show or hide menu options and Ghost Mode exception", R.drawable.msg_list, true);
                     } else if (position == iconPacksRow) {
                         cell.setTextAndValueAndIcon(getString(R.string.OEAppearanceIconPacks), activeIconPackName(), R.drawable.msg_sticker, true);
                     } else if (position == appIconRow) {
@@ -1267,7 +1274,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
                 return TYPE_SHADOW;
             } else if (position == fabShapeRow) {
                 return TYPE_FAB_SHAPE;
-            } else if (position == appNavigationRow || position == iconPacksRow
+            } else if (position == appNavigationRow || position == customizeMenusRow || position == iconPacksRow
                     || position == appIconRow || position == emojiSetsRow
                     || position == pillStackRow || position == playerStyleRow || position == hidingRow) {
                 return TYPE_DETAIL_SETTINGS;
