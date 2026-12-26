@@ -1430,6 +1430,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
     public ImageView moveCaptionButton;
     private int[] commentTextViewLocation = new int[2];
     private FrameLayout writeButtonContainer;
+    private ImageView renameFileMoreBtn;
     private ChatActivityEnterView.SendButton writeButton;
     private View selectedCountView;
     private TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -3621,11 +3622,12 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         };
         writeButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         writeButtonContainer.addView(writeButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
-        ImageView renameFileMoreBtn = new ImageView(context);
+        renameFileMoreBtn = new ImageView(context);
         renameFileMoreBtn.setScaleType(ImageView.ScaleType.CENTER);
         renameFileMoreBtn.setImageResource(R.drawable.ic_ab_other);
         renameFileMoreBtn.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN));
-        renameFileMoreBtn.setBackground(Theme.createSimpleSelectorCircleDrawable(dp(36), 0x22FFFFFF, 0x44FFFFFF));
+        renameFileMoreBtn.setBackground(Theme.createSimpleSelectorCircleDrawable(dp(44), 0x22FFFFFF, 0x44FFFFFF));
+        renameFileMoreBtn.setVisibility(View.GONE);
         renameFileMoreBtn.setOnClickListener(v -> {
             if (documentLayout != null && documentLayout.getSelectedItemsCount() > 0) {
                 new org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider)
@@ -3633,7 +3635,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         .show();
             }
         });
-        containerView.addView(renameFileMoreBtn, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 90, 7));
+        containerView.addView(renameFileMoreBtn, LayoutHelper.createFrame(44, 44, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 78, 3));
         writeButton.setTranslationX(backgroundPaddingLeft);
         writeButton.setCircleSize(dp(52), dp(38));
         writeButton.setCirclePadding(dp(7), dp(6));
@@ -6310,7 +6312,17 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         return true;
     }
 
+    private void updateRenameFileMoreButton(boolean barVisible) {
+        if (renameFileMoreBtn == null) {
+            return;
+        }
+        boolean shouldShow = barVisible && currentAttachLayout == documentLayout
+                && documentLayout != null && documentLayout.getSelectedItemsCount() > 0;
+        renameFileMoreBtn.setVisibility(shouldShow ? View.VISIBLE : View.GONE);
+    }
+
     private boolean showCommentTextView(boolean show, boolean animated) {
+        updateRenameFileMoreButton(show);
         animatorCaptionVisible.setValue(show, true);
 
         if (show == (frameLayout2.getTag() != null)) {
