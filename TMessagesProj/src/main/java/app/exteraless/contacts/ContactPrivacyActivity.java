@@ -22,6 +22,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_account;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -251,7 +252,7 @@ public class ContactPrivacyActivity extends BaseFragment implements Notification
             newRules.add(new TLRPC.TL_inputPrivacyValueAllowAll());
         }
 
-        TLRPC.TL_account_setPrivacy req = new TLRPC.TL_account_setPrivacy();
+        TL_account.setPrivacy req = new TL_account.setPrivacy();
         switch (privacyType) {
             case ContactsController.PRIVACY_RULES_TYPE_LASTSEEN:
                 req.key = new TLRPC.TL_inputPrivacyKeyStatusTimestamp();
@@ -293,8 +294,8 @@ public class ContactPrivacyActivity extends BaseFragment implements Notification
                 if (adapter != null) adapter.notifyDataSetChanged();
                 return;
             }
-            if (response instanceof TLRPC.TL_account_privacyRules) {
-                TLRPC.TL_account_privacyRules pr = (TLRPC.TL_account_privacyRules) response;
+            if (response instanceof TL_account.privacyRules) {
+                TL_account.privacyRules pr = (TL_account.privacyRules) response;
                 getMessagesController().putUsers(pr.users, false);
                 getMessagesController().putChats(pr.chats, false);
                 ContactsController.getInstance(currentAccount).setPrivacyRules(pr.rules, privacyType);
