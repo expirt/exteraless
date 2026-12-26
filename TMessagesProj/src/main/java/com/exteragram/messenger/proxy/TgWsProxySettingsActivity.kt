@@ -225,6 +225,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
         Utilities.globalQueue.postRunnable {
             if (enable) {
                 val res = TgWsProxyBridge.ensureStarted(appCtx, config, true)
+                if (res.ok) TgWsProxyHelper.setAutoStartEnabled(appCtx, true)
                 AndroidUtilities.runOnUIThread {
                     if (res.ok) {
                         TgWsProxyHelper.applyProxyToTelegram(appCtx, config.bindIp, res.boundPort, res.secretWithPrefix)
@@ -235,6 +236,7 @@ class TgWsProxySettingsActivity : BaseFragment() {
                     adapter.notifyDataSetChanged()
                 }
             } else {
+                TgWsProxyHelper.setAutoStartEnabled(appCtx, false)
                 TgWsProxyBridge.stop(appCtx)
                 AndroidUtilities.runOnUIThread {
                     MessagesController.getGlobalMainSettings().edit().putBoolean("proxy_enabled", false).apply()

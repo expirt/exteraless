@@ -25,7 +25,43 @@ import java.lang.reflect.Method;
 
 public final class TgWsProxyHelper {
 
+    private static final String KEY_AUTO_START = "tgws_auto_start";
+
     private TgWsProxyHelper() {}
+
+    public static boolean isAutoStartEnabled(Context context) {
+        if (context == null) {
+            return false;
+        }
+        return MessagesController.getGlobalMainSettings().getBoolean(KEY_AUTO_START, false);
+    }
+
+    public static void setAutoStartEnabled(Context context, boolean enabled) {
+        if (context == null) {
+            return;
+        }
+        MessagesController.getGlobalMainSettings().edit().putBoolean(KEY_AUTO_START, enabled).apply();
+    }
+
+    public static void maybeAutoStart(Context context) {
+        if (context == null || !isAutoStartEnabled(context)) {
+            return;
+        }
+        if (TgWsProxyBridge.getState() == TgWsProxyBridge.State.RUNNING) {
+            return;
+        }
+        Context appCtx = context.getApplicationContext();
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                TgWsProxyConfig cfg = TgWsProxyConfig.load(appCtx);
+                TgWsProxyBridge.StartResult res = TgWsProxyBridge.ensureStarted(appCtx, cfg, true);
+                if (res.getOk()) {
+                    AndroidUtilities.runOnUIThread(() ->
+                            applyProxyToTelegram(appCtx, cfg.getBindIp(), res.getBoundPort(), res.getSecretWithPrefix()));
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
 
     public static void bindToggleCell(TextCheckCell cell, Context context) {
         TgWsProxyConfig cfg = TgWsProxyConfig.load(context);
@@ -53,6 +89,7 @@ public final class TgWsProxyHelper {
                 TgWsProxyBridge.StartResult res = TgWsProxyBridge.ensureStarted(appCtx, cfg, true);
                 AndroidUtilities.runOnUIThread(() -> {
                     if (res.getOk()) {
+                        setAutoStartEnabled(appCtx, true);
                         applyProxyToTelegram(appCtx, cfg.getBindIp(), res.getBoundPort(), res.getSecretWithPrefix());
                     } else {
                         cell.setChecked(false);
@@ -64,6 +101,7 @@ public final class TgWsProxyHelper {
             });
         } else {
             Utilities.globalQueue.postRunnable(() -> {
+                setAutoStartEnabled(appCtx, false);
                 TgWsProxyBridge.stop(appCtx);
                 AndroidUtilities.runOnUIThread(() -> {
                     SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
