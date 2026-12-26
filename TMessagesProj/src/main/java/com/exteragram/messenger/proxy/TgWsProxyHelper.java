@@ -33,14 +33,14 @@ public final class TgWsProxyHelper {
         if (context == null) {
             return false;
         }
-        return MessagesController.getGlobalMainSettings().getBoolean(KEY_AUTO_START, false);
+        return context.getSharedPreferences("mainconfig", Context.MODE_PRIVATE).getBoolean(KEY_AUTO_START, false);
     }
 
     public static void setAutoStartEnabled(Context context, boolean enabled) {
         if (context == null) {
             return;
         }
-        MessagesController.getGlobalMainSettings().edit().putBoolean(KEY_AUTO_START, enabled).apply();
+        context.getSharedPreferences("mainconfig", Context.MODE_PRIVATE).edit().putBoolean(KEY_AUTO_START, enabled).apply();
     }
 
     public static void maybeAutoStart(Context context) {

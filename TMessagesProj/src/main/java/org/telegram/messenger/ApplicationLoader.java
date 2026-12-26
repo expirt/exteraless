@@ -256,6 +256,7 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             return;
         }
         applicationInited = true;
+        com.exteragram.messenger.proxy.TgWsProxyHelper.maybeAutoStart(applicationContext);
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
 
         try {
@@ -432,7 +433,6 @@ public class ApplicationLoader extends Application implements CameraXConfig.Prov
             return;
         }
         installCrashReportFilter();
-        com.exteragram.messenger.proxy.TgWsProxyHelper.maybeAutoStart(this);
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
