@@ -25,6 +25,7 @@ public final class TelegatorFeaturesConfig {
     public static final String HIDE_BOT_BUTTON = "hide_bot_button";
     public static final String ALWAYS_SHOW_SCHEDULE = "always_show_schedule";
     public static final String DISABLE_EMOJI_SUGGESTIONS = "disable_emoji_suggestions";
+    public static final String NOTIFICATION_CUSTOM_EMOJI_MODE = "notif_custom_emoji_mode"; // 0=Off, 1=Inline PNG, 2=Right Thumbnail
     public static final String HIDE_STAR_REACTION = "hide_star_reaction";
     public static final String DISABLE_LINK_PREVIEW = "disable_link_preview";
 
@@ -76,6 +77,25 @@ public final class TelegatorFeaturesConfig {
         if (p != null) {
             p.edit().putInt(JPEG_UPLOAD_QUALITY, quality).apply();
         }
+    }
+
+    public static int getNotificationCustomEmojiMode() {
+        SharedPreferences p = prefs();
+        return p == null ? 0 : p.getInt(NOTIFICATION_CUSTOM_EMOJI_MODE, 0);
+    }
+
+    public static void setNotificationCustomEmojiMode(int mode) {
+        SharedPreferences p = prefs();
+        if (p != null) {
+            p.edit().putInt(NOTIFICATION_CUSTOM_EMOJI_MODE, mode).apply();
+        }
+    }
+
+    public static String getNotificationCustomEmojiModeLabel() {
+        int mode = getNotificationCustomEmojiMode();
+        if (mode == 1) return "Small Inline PNG";
+        if (mode == 2) return "Right Thumbnail";
+        return "Off";
     }
 
     public static String getJpegQualityLabel() {

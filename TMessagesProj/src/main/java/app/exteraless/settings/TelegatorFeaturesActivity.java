@@ -81,6 +81,8 @@ public class TelegatorFeaturesActivity extends BaseFragment {
                 "Keep the message input bar cleaner", TelegatorFeaturesConfig.HIDE_BOT_BUTTON));
         entries.add(new Entry(TYPE_CHECK, "Always Show Schedule Button",
                 "Show send-scheduled shortcut without long press", TelegatorFeaturesConfig.ALWAYS_SHOW_SCHEDULE));
+        entries.add(new Entry(TYPE_VALUE, "Custom Emoji in Notifications",
+                "Choose how incoming custom emojis appear in alerts", TelegatorFeaturesConfig.NOTIFICATION_CUSTOM_EMOJI_MODE));
         entries.add(new Entry(TYPE_CHECK, "Disable Emoji Suggestions",
                 "Turn off floating emoji popups while typing", TelegatorFeaturesConfig.DISABLE_EMOJI_SUGGESTIONS));
         entries.add(new Entry(TYPE_CHECK, "Hide Star Reaction",
@@ -104,6 +106,30 @@ public class TelegatorFeaturesActivity extends BaseFragment {
         entries.add(new Entry(TYPE_CHECK, "Mutual Contact Indicator",
                 "Show when a contact has added you back", TelegatorFeaturesConfig.MUTUAL_CONTACT_INDICATOR));
         entries.add(new Entry(TYPE_INFO, "Built-in native features — zero plugins or Python overhead required.", null, null));
+    }
+
+    private void showNotificationEmojiModeDialog(View rowView) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final CharSequence[] options = {
+                "Off (Normal emoji)",
+                "Small Inline PNG (Wide transparent)",
+                "Right Thumbnail (Compact icon)"
+        };
+        new AlertDialog.Builder(getParentActivity(), resourceProvider)
+                .setTitle("Custom Emoji in Notifications")
+                .setItems(options, (d, which) -> {
+                    TelegatorFeaturesConfig.setNotificationCustomEmojiMode(which);
+                    if (rowView instanceof TextSettingsCell) {
+                        ((TextSettingsCell) rowView).setTextAndValue(
+                                "Custom Emoji in Notifications",
+                                TelegatorFeaturesConfig.getNotificationCustomEmojiModeLabel(),
+                                true);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private void showJpegQualityDialog(View rowView) {
@@ -193,6 +219,8 @@ public class TelegatorFeaturesActivity extends BaseFragment {
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(next);
                 }
+            } else if (e.type == TYPE_VALUE && TelegatorFeaturesConfig.NOTIFICATION_CUSTOM_EMOJI_MODE.equals(e.key)) {
+                showNotificationEmojiModeDialog(view);
             } else if (e.type == TYPE_VALUE && TelegatorFeaturesConfig.JPEG_UPLOAD_QUALITY.equals(e.key)) {
                 showJpegQualityDialog(view);
             }
@@ -272,10 +300,13 @@ public class TelegatorFeaturesActivity extends BaseFragment {
                                 e.title, TelegatorFeaturesConfig.isEnabled(e.key), needDivider);
                     }
                     break;
-                case TYPE_VALUE:
-                    ((TextSettingsCell) holder.itemView).setTextAndValue(
-                            e.title, TelegatorFeaturesConfig.getJpegQualityLabel(), needDivider);
+                case TYPE_VALUE: {
+                    String val = TelegatorFeaturesConfig.NOTIFICATION_CUSTOM_EMOJI_MODE.equals(e.key)
+                            ? TelegatorFeaturesConfig.getNotificationCustomEmojiModeLabel()
+                            : TelegatorFeaturesConfig.getJpegQualityLabel();
+                    ((TextSettingsCell) holder.itemView).setTextAndValue(e.title, val, needDivider);
                     break;
+                }
                 case TYPE_INFO:
                     ((TextInfoPrivacyCell) holder.itemView).setText(e.title);
                     break;
