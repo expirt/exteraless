@@ -118,7 +118,7 @@ public final class PluginAiReview {
         String key = translateCacheKey(plugin);
         synchronized (PluginAiReview.class) {
             Cached c = TRANSLATE_CACHE.get(key);
-            return c != null && (System.currentTimeMillis() - c.at) < 30 * 60 * 1000L;
+            return c != null && (System.currentTimeMillis() - c.time) < 30 * 60 * 1000L;
         }
     }
 
@@ -131,7 +131,7 @@ public final class PluginAiReview {
         String cachedText;
         synchronized (PluginAiReview.class) {
             Cached c = TRANSLATE_CACHE.get(key);
-            cachedText = (c != null && (System.currentTimeMillis() - c.at) < 30 * 60 * 1000L) ? c.answer : null;
+            cachedText = (c != null && (System.currentTimeMillis() - c.time) < 30 * 60 * 1000L) ? c.answer : null;
         }
         String title = !TextUtils.isEmpty(plugin.name) ? plugin.name : plugin.id;
         String prompt = "Translate the following plugin title and description into " + lang + ".\n\n"
