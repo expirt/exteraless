@@ -60,7 +60,6 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         );
         shareButton.button.setOnClickListener(v -> {});
         ScaleStateListAnimator.apply(shareButton.button, .065f, 2f);
-        shareButton.visibilityAnimator.setValue(false, false);
 
         forwardButton.button = ChatActivityBlurredRoundButton.create(
             context, blurredBackgroundDrawableViewFactory, colorProvider, resourcesProvider
@@ -78,6 +77,7 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         addView(replyButton.button, LayoutHelper.createLinear(0, 56, 1f, 1, 0, -1, 0));
         addView(shareButton.button, LayoutHelper.createLinear(0, 56, 1f, -1, 0, -1, 0));
         addView(forwardButton.button, LayoutHelper.createLinear(0, 56, 1f, -1, 0, 1, 0));
+        shareButton.visibilityAnimator.setValue(false, false);
         shareButton.button.setVisibility(View.GONE);
     }
 
@@ -250,8 +250,12 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
 
         @Override
         public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
-            textView.setAlpha(lerp(0.5f, 1, enabledAnimator.getFloatValue()));
-            checkHolderPositionsAndVisibility(this);
+            if (textView != null) {
+                textView.setAlpha(lerp(0.5f, 1, enabledAnimator.getFloatValue()));
+            }
+            if (button != null) {
+                checkHolderPositionsAndVisibility(this);
+            }
         }
     }
 
