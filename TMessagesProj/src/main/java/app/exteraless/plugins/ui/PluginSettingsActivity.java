@@ -376,7 +376,11 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
         }
         final HashMap<String, Integer> occurrences = new HashMap<>();
         for (int i = 0; i < rows.size(); i++) {
-            UItem item = toUItem(rows.get(i), occurrences);
+            JSONObject row = rows.get(i);
+            if (isHiddenAliasCarrier(row)) {
+                continue;
+            }
+            UItem item = toUItem(row, occurrences);
             if (item != null) {
                 items.add(item);
             }
@@ -412,6 +416,22 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
         } else {
             items.add(UItem.asShadow(-5, null));
         }
+    }
+
+    /**
+     * Plugins like Quanta! emit blank Text(text=" ", create_sub_fragment=..., link_alias=...)
+     * carrier rows purely for alias navigation; keep them in rootJson but hide them visually.
+     */
+    private static boolean isHiddenAliasCarrier(JSONObject row) {
+        if (row == null) {
+            return false;
+        }
+        return "text".equals(row.optString("type"))
+                && TextUtils.isEmpty(row.optString("text").trim())
+                && optNonEmpty(row, "link_alias") != null
+                && row.optJSONArray("sub_page") != null
+                && optNonEmpty(row, "subtext") == null
+                && optNonEmpty(row, "icon") == null;
     }
 
     private static boolean endsWithShadow(ArrayList<UItem> items) {

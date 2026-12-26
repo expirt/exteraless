@@ -5262,6 +5262,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private int starBgColor;
     private Drawable starFg, starBg;
 
+    // Compat shim for exteraGram plugins (e.g. QuantaPreviewCell) calling drawAvatarWithOnlineStatus
+    protected void drawAvatarWithOnlineStatus(Canvas canvas, ImageReceiver imageReceiver) {
+        if (imageReceiver != null) {
+            StoriesUtilities.drawAvatarWithStory(currentDialogId, canvas, imageReceiver, storyParams);
+        }
+    }
+
     public boolean drawAvatarOverlays(Canvas canvas) {
         boolean needInvalidate = false, stars = false;
         if (chat != null && (chat.flags2 & 2048) != 0) {

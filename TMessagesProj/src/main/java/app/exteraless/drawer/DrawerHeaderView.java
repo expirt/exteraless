@@ -87,6 +87,9 @@ public class DrawerHeaderView extends FrameLayout {
     private Runnable onNavigateToProfile;
     private Runnable onProxyClick;
     private Runnable onStatusClick;
+    private long lastTgWsPing = 0L;
+    private long lastTgWsPingCheckMs = 0L;
+    private boolean tgWsPingChecking = false;
     private Runnable onThemeToggle;
     private Runnable onThemeToggleLongClick;
 
@@ -323,8 +326,36 @@ public class DrawerHeaderView extends FrameLayout {
     }
 
     /** Три состояния пилюли. */
+    private void maybeCheckTgWsPing() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (tgWsPingChecking || now - lastTgWsPingCheckMs < 15000L) {
+            return;
+        }
+        tgWsPingChecking = true;
+        lastTgWsPingCheckMs = now;
+        try {
+            org.telegram.utils.proxy.ProxySettings settings = org.telegram.utils.proxy.ProxySettings.fromSharedPreferences(
+                    MessagesController.getGlobalMainSettings());
+            if (settings == null || !settings.isValid()) {
+                tgWsPingChecking = false;
+                return;
+            }
+            ConnectionsManager.getInstance(UserConfig.selectedAccount).checkProxy(settings, time -> AndroidUtilities.runOnUIThread(() -> {
+                tgWsPingChecking = false;
+                if (time > 0) {
+                    lastTgWsPing = time;
+                }
+                updateProxyStatus();
+            }));
+        } catch (Throwable ignored) {
+            tgWsPingChecking = false;
+        }
+    }
+
     public void updateProxyStatus() {
-        final boolean proxyEnabled = SharedConfig.isProxyEnabled();
+        final boolean tgWsRunning = com.exteragram.messenger.proxy.TgWsProxyBridge.getState()
+                == com.exteragram.messenger.proxy.TgWsProxyBridge.State.RUNNING;
+        final boolean proxyEnabled = SharedConfig.isProxyEnabled() || tgWsRunning;
         final int connectionState = ConnectionsManager.getInstance(UserConfig.selectedAccount).getConnectionState();
         final boolean connected = connectionState == ConnectionsManager.ConnectionStateConnected
                 || connectionState == ConnectionsManager.ConnectionStateUpdating;
@@ -334,6 +365,12 @@ public class DrawerHeaderView extends FrameLayout {
         if (proxyEnabled && SharedConfig.currentProxy != null && connected) {
             ping = Utilities.clamp(SharedConfig.currentProxy.ping, 9999L, 0L);
             state = ping > 0 ? PROXY_STATE_PING : PROXY_STATE_ICON;
+        } else if (tgWsRunning && connected) {
+            maybeCheckTgWsPing();
+            ping = Utilities.clamp(lastTgWsPing, 9999L, 0L);
+            state = ping > 0 ? PROXY_STATE_PING : PROXY_STATE_ICON;
+        } else if (tgWsRunning) {
+            state = PROXY_STATE_ICON;
         } else if (SharedConfig.proxyList.isEmpty()) {
             state = PROXY_STATE_HIDDEN;
         } else {
