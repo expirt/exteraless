@@ -4382,7 +4382,7 @@ public class MediaDataController extends BaseController {
                             } else {
                                 messagesSearchCount[index] = Math.max(messagesSearchCount[index], Math.max(0, serverReportedCount - searchHiddenCount[index]));
                             }
-                            if (!added && (hidden > 0 || (messageObjects.isEmpty() && rawServerCount >= req.limit)) && !messagesSearchEndReached[index] && searchSkippedPages++ < 10) {
+                            if (!added && (hidden > 0 || (messageObjects.isEmpty() && rawServerCount >= req.limit)) && !messagesSearchEndReached[index] && searchRawOffsetId[index] != 0 && searchRawOffsetId[index] != req.offset_id) {
                                 searchNextOffsetId = searchRawOffsetId[index];
                                 searchMessagesInChat(lastSearchQuery, dialogId, mergeDialogId, guid, 0, replyMessageId, true, user, chat, jumpToMessage, lastReaction, lastSearchFilter);
                                 return;
@@ -4461,49 +4461,65 @@ public class MediaDataController extends BaseController {
             try {
                 com.radolyn.ayugram.messages.AyuMessagesController ayu = com.radolyn.ayugram.messages.AyuMessagesController.getInstance();
                 long[] dialogs = mergeDialogId != 0 ? new long[]{dialogId, mergeDialogId} : new long[]{dialogId};
+                final int batchSize = 500;
                 for (long did : dialogs) {
-                    java.util.List<com.radolyn.ayugram.database.entities.DeletedMessageFull> rows = ayu.getLatestMessages(selfUserId, did, 1000);
-                    if (rows == null || rows.isEmpty()) {
-                        continue;
-                    }
-                    for (int i = 0; i < rows.size(); i++) {
-                        com.radolyn.ayugram.database.entities.DeletedMessageFull row = rows.get(i);
-                        if (row == null || row.message == null) {
-                            continue;
+                    int cursorId = Integer.MAX_VALUE;
+                    boolean firstBatch = true;
+                    while (gen == ayuSearchGen) {
+                        java.util.List<com.radolyn.ayugram.database.entities.DeletedMessageFull> rows = firstBatch
+                                ? ayu.getLatestMessages(selfUserId, did, batchSize)
+                                : ayu.getOlderMessagesBefore(selfUserId, did, cursorId, batchSize);
+                        firstBatch = false;
+                        if (rows == null || rows.isEmpty()) {
+                            break;
                         }
-                        com.radolyn.ayugram.database.entities.DeletedMessage dm = row.message;
-                        if (user != null && dm.fromId != user.id) {
-                            continue;
-                        }
-                        if (chat != null && dm.fromId != -chat.id && dm.fromId != chat.id) {
-                            continue;
-                        }
-                        if (replyMessageId != 0 && dm.topicId != replyMessageId && dm.replyTopId != replyMessageId && dm.replyMessageId != replyMessageId) {
-                            continue;
-                        }
-                        if (!matchesAyuFilter(dm, filter)) {
-                            continue;
-                        }
-                        if (tokens.length > 0) {
-                            String textLower = dm.text != null ? dm.text.toLowerCase(Locale.ROOT) : "";
-                            boolean allMatch = true;
-                            for (String tok : tokens) {
-                                if (!textLower.contains(tok)) {
-                                    allMatch = false;
-                                    break;
-                                }
-                            }
-                            if (!allMatch) {
+                        int nextCursor = cursorId;
+                        for (int i = 0; i < rows.size(); i++) {
+                            com.radolyn.ayugram.database.entities.DeletedMessageFull row = rows.get(i);
+                            if (row == null || row.message == null) {
                                 continue;
                             }
+                            com.radolyn.ayugram.database.entities.DeletedMessage dm = row.message;
+                            if (dm.messageId < nextCursor) {
+                                nextCursor = dm.messageId;
+                            }
+                            if (user != null && dm.fromId != user.id) {
+                                continue;
+                            }
+                            if (chat != null && dm.fromId != -chat.id && dm.fromId != chat.id) {
+                                continue;
+                            }
+                            if (replyMessageId != 0 && dm.topicId != replyMessageId && dm.replyTopId != replyMessageId && dm.replyMessageId != replyMessageId) {
+                                continue;
+                            }
+                            if (!matchesAyuFilter(dm, filter)) {
+                                continue;
+                            }
+                            if (tokens.length > 0) {
+                                String textLower = dm.text != null ? dm.text.toLowerCase(Locale.ROOT) : "";
+                                boolean allMatch = true;
+                                for (String tok : tokens) {
+                                    if (!textLower.contains(tok)) {
+                                        allMatch = false;
+                                        break;
+                                    }
+                                }
+                                if (!allMatch) {
+                                    continue;
+                                }
+                            }
+                            TLRPC.TL_message tl = new TLRPC.TL_message();
+                            com.radolyn.ayugram.proprietary.AyuMessageUtils.map(dm, tl, currentAccount);
+                            com.radolyn.ayugram.proprietary.AyuMessageUtils.mapMedia(dm, tl, currentAccount);
+                            tl.ayuDeleted = true;
+                            MessageObject mo = new MessageObject(currentAccount, tl, false, true);
+                            mo.setQuery(trimmed, !isHashtag);
+                            found.add(mo);
                         }
-                        TLRPC.TL_message tl = new TLRPC.TL_message();
-                        com.radolyn.ayugram.proprietary.AyuMessageUtils.map(dm, tl, currentAccount);
-                        com.radolyn.ayugram.proprietary.AyuMessageUtils.mapMedia(dm, tl, currentAccount);
-                        tl.ayuDeleted = true;
-                        MessageObject mo = new MessageObject(currentAccount, tl, false, true);
-                        mo.setQuery(trimmed, !isHashtag);
-                        found.add(mo);
+                        if (rows.size() < batchSize || nextCursor >= cursorId) {
+                            break;
+                        }
+                        cursorId = nextCursor;
                     }
                 }
             } catch (Throwable t) {
