@@ -7,6 +7,11 @@ import android.content.Context;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
+import org.telegram.messenger.ImageLocation;
+import org.telegram.ui.Components.AvatarDrawable;
+import org.telegram.ui.Components.BackupImageView;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -226,14 +231,18 @@ public class PluginCatalogActivity extends BasePreferencesActivity {
             } else {
                 status = repo.plugins.size() + " plugins • " + (repo.type == PluginCatalogManager.RepoType.CHANNEL ? "Channel" : "Git");
             }
-            int icon = repo.type == PluginCatalogManager.RepoType.CHANNEL ? R.drawable.msg_channel : R.drawable.msg_link;
-            items.add(UItem.asButtonWithSubtext(id, icon, repo.name, status, 64, 60));
+            UItem repoItem = UItem.ofFactory(CatalogRepoFactory.class);
+            repoItem.id = id;
+            repoItem.object = repo;
+            repoItem.text = status;
+            items.add(repoItem);
         }
         items.add(UItem.asShadow("Use search to find plugins or descriptions across all repositories. Long-press a repository to remove it."));
     }
 
     static {
         UItem.UItemFactory.setup(new CatalogPluginFactory());
+        UItem.UItemFactory.setup(new CatalogRepoFactory());
     }
 
     private static final int[] ICON_PALETTE = {
@@ -248,8 +257,110 @@ public class PluginCatalogActivity extends BasePreferencesActivity {
         return raw.replace('\n', ' ').replaceAll("\\s+", " ").trim();
     }
 
+    private static Drawable makeFallbackPluginIcon(Context context, int color) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(AndroidUtilities.dp(12));
+        bg.setColor(color);
+        Drawable icon = context.getResources().getDrawable(R.drawable.msg_plugins).mutate();
+        icon.setColorFilter(0xFFFFFFFF, android.graphics.PorterDuff.Mode.SRC_IN);
+        LayerDrawable layer = new LayerDrawable(new Drawable[]{bg, icon});
+        int inset = AndroidUtilities.dp(10);
+        layer.setLayerInset(1, inset, inset, inset, inset);
+        return layer;
+    }
+
+    private static boolean isHttpUrl(String url) {
+        return url != null && (url.startsWith("https://") || url.startsWith("http://"));
+    }
+
+    private static final class CatalogRepoCell extends LinearLayout {
+        private final BackupImageView avatarView;
+        private final AvatarDrawable avatarDrawable;
+        private final TextView titleView;
+        private final TextView subtitleView;
+
+        CatalogRepoCell(Context context) {
+            super(context);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(10), AndroidUtilities.dp(16), AndroidUtilities.dp(10));
+            setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+
+            avatarDrawable = new AvatarDrawable();
+            avatarView = new BackupImageView(context);
+            avatarView.setRoundRadius(AndroidUtilities.dp(22));
+            addView(avatarView, LayoutHelper.createLinear(44, 44, Gravity.CENTER_VERTICAL, 0, 0, 14, 0));
+
+            LinearLayout body = new LinearLayout(context);
+            body.setOrientation(VERTICAL);
+            addView(body, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+            titleView = new TextView(context);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTypeface(Typeface.DEFAULT_BOLD);
+            titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            titleView.setSingleLine(true);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            body.addView(titleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            subtitleView = new TextView(context);
+            subtitleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            subtitleView.setSingleLine(true);
+            subtitleView.setEllipsize(TextUtils.TruncateAt.END);
+            body.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+        }
+
+        void bind(CatalogRepo repo, CharSequence status) {
+            if (repo == null) {
+                return;
+            }
+            String displayName = !TextUtils.isEmpty(repo.name) ? repo.name : repo.source;
+            titleView.setText(displayName);
+            subtitleView.setText(status != null ? status : "");
+
+            if (repo.chat != null) {
+                avatarDrawable.setInfo(repo.chat);
+                avatarView.setForUserOrChat(repo.chat, avatarDrawable);
+            } else {
+                int hash = Math.abs((displayName != null ? displayName : "").hashCode());
+                avatarDrawable.setInfo(hash, displayName, null);
+                if (isHttpUrl(repo.icon)) {
+                    avatarView.setImage(repo.icon, null, avatarDrawable);
+                } else {
+                    avatarView.setImageDrawable(avatarDrawable);
+                }
+            }
+        }
+    }
+
+    public static final class CatalogRepoFactory extends UItem.UItemFactory<CatalogRepoCell> {
+        @Override
+        public CatalogRepoCell createView(Context context, RecyclerListView listView, int currentAccount,
+                                          int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            return new CatalogRepoCell(context);
+        }
+
+        @Override
+        public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter,
+                             UniversalRecyclerView listView) {
+            CatalogRepoCell cell = (CatalogRepoCell) view;
+            cell.bind(item.object instanceof CatalogRepo ? (CatalogRepo) item.object : null, item.text);
+        }
+
+        @Override
+        public boolean equals(UItem a, UItem b) {
+            return a.id == b.id;
+        }
+
+        @Override
+        public boolean contentsEquals(UItem a, UItem b) {
+            return a.id == b.id && a.object == b.object && TextUtils.equals(a.text, b.text);
+        }
+    }
+
     private static final class CatalogPluginCell extends LinearLayout {
-        private final FrameLayout iconBox;
+        private final BackupImageView iconView;
         private final TextView titleView;
         private final TextView versionBadge;
         private final TextView descView;
@@ -263,13 +374,9 @@ public class PluginCatalogActivity extends BasePreferencesActivity {
             setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
             setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
 
-            iconBox = new FrameLayout(context);
-            ImageView iconView = new ImageView(context);
-            iconView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            iconView.setImageResource(R.drawable.msg_plugins);
-            iconView.setColorFilter(0xFFFFFFFF);
-            iconBox.addView(iconView, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
-            addView(iconBox, LayoutHelper.createLinear(44, 44, Gravity.TOP, 0, 2, 14, 0));
+            iconView = new BackupImageView(context);
+            iconView.setRoundRadius(AndroidUtilities.dp(12));
+            addView(iconView, LayoutHelper.createLinear(44, 44, Gravity.TOP, 0, 2, 14, 0));
 
             LinearLayout body = new LinearLayout(context);
             body.setOrientation(VERTICAL);
@@ -323,10 +430,12 @@ public class PluginCatalogActivity extends BasePreferencesActivity {
                 return;
             }
             int hash = Math.abs((p.name != null ? p.name : "").hashCode());
-            GradientDrawable iconBg = new GradientDrawable();
-            iconBg.setCornerRadius(AndroidUtilities.dp(12));
-            iconBg.setColor(ICON_PALETTE[hash % ICON_PALETTE.length]);
-            iconBox.setBackground(iconBg);
+            Drawable fallback = makeFallbackPluginIcon(getContext(), ICON_PALETTE[hash % ICON_PALETTE.length]);
+            if (isHttpUrl(p.icon)) {
+                iconView.setImage(p.icon, null, fallback);
+            } else {
+                iconView.setImageDrawable(fallback);
+            }
 
             titleView.setText(!TextUtils.isEmpty(p.name) ? p.name : (p.fileName != null ? p.fileName : "Plugin"));
 

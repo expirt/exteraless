@@ -72,6 +72,8 @@ public final class PluginCatalogManager {
         public String description;
         public String author;
         public String homepage;
+        public String icon;
+        public TLRPC.Chat chat;
         public String etag;
         public long lastFetchedMs;
         public boolean loading;
@@ -449,6 +451,7 @@ public final class PluginCatalogManager {
                 throw new Exception("Unsupported repository schema: " + schema + " (expected 1)");
             }
             repo.name = root.optString("name", repo.source);
+            repo.icon = root.optString("icon", null);
             repo.description = root.optString("description", "");
             repo.author = root.optString("author", "");
             repo.homepage = root.optString("homepage", "");
@@ -586,6 +589,7 @@ public final class PluginCatalogManager {
                 return;
             }
             TLRPC.Chat chat = resolved.chats.get(0);
+            repo.chat = chat;
             repo.name = !TextUtils.isEmpty(chat.title) ? chat.title : "@" + repo.source;
             TLRPC.InputPeer inputPeer = mc.getInputPeer(-chat.id);
             LinkedHashMap<String, CatalogPlugin> byKey = new LinkedHashMap<>();
