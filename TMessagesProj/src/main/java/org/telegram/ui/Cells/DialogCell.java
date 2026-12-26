@@ -2053,6 +2053,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                                             }
                                             if (!NekoConfig.showSpoilersDirectly.Bool())
                                                 MediaDataController.addTextStyleRuns(message.messageOwner.entities, message.caption, msgBuilder, TextStyleSpan.FLAG_STYLE_SPOILER | TextStyleSpan.FLAG_STYLE_STRIKE);
+                                            app.exteraless.chats.LinkedCustomEmoji.parse(message.caption, message.messageOwner.entities);
                                             MediaDataController.addAnimatedEmojiSpans(message.messageOwner.entities, msgBuilder, currentMessagePaint == null ? null : currentMessagePaint.getFontMetricsInt());
                                         }
                                         messageString = new SpannableStringBuilder(emoji).append(msgBuilder);
@@ -2145,6 +2146,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                                             if (!NekoConfig.showSpoilersDirectly.Bool())
                                                 MediaDataController.addTextStyleRuns(message, stringBuilder, TextStyleSpan.FLAG_STYLE_SPOILER | TextStyleSpan.FLAG_STYLE_STRIKE);
                                             if (message != null && message.messageOwner != null) {
+                                                app.exteraless.chats.LinkedCustomEmoji.parse(message.messageOwner.message, message.messageOwner.entities);
                                                 MediaDataController.addAnimatedEmojiSpans(message.messageOwner.entities, stringBuilder, currentMessagePaint == null ? null : currentMessagePaint.getFontMetricsInt());
                                             }
                                             messageString = stringBuilder;
@@ -6272,6 +6274,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (!NekoConfig.showSpoilersDirectly.Bool())
                     MediaDataController.addTextStyleRuns(message.messageOwner.entities, mess, msgBuilder, TextStyleSpan.FLAG_STYLE_SPOILER | TextStyleSpan.FLAG_STYLE_STRIKE);
                 if (message != null && message.messageOwner != null) {
+                    app.exteraless.chats.LinkedCustomEmoji.parse(mess, message.messageOwner.entities);
                     MediaDataController.addAnimatedEmojiSpans(message.messageOwner.entities, msgBuilder, currentMessagePaint == null ? null : currentMessagePaint.getFontMetricsInt());
                 }
                 CharSequence charSequence = new SpannableStringBuilder(emoji).append(AndroidUtilities.replaceNewLines(msgBuilder));
@@ -6390,6 +6393,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (!NekoConfig.showSpoilersDirectly.Bool())
                 MediaDataController.addTextStyleRuns(message, (Spannable) mess, TextStyleSpan.FLAG_STYLE_SPOILER | TextStyleSpan.FLAG_STYLE_STRIKE);
             if (message != null && message.messageOwner != null) {
+                app.exteraless.chats.LinkedCustomEmoji.parse(message.messageOwner.message, message.messageOwner.entities);
                 MediaDataController.addAnimatedEmojiSpans(message.messageOwner.entities, mess, currentMessagePaint == null ? null : currentMessagePaint.getFontMetricsInt());
             }
             if (applyThumbs) {
