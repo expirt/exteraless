@@ -8166,26 +8166,19 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (parentActivity == null || isCaptionOpen() || muteVideo || itemsLayout == null) {
                 return false;
             }
-            if (itemsLayout.findViewWithTag("telegator_inline_jpeg_slider") != null) {
-                return true;
-            }
-            final java.util.ArrayList<View> hiddenChildren = new java.util.ArrayList<>();
-            for (int i = 0; i < itemsLayout.getChildCount(); i++) {
-                View child = itemsLayout.getChildAt(i);
-                if (child.getVisibility() == View.VISIBLE) {
-                    hiddenChildren.add(child);
-                    child.animate().alpha(0f).setDuration(150).withEndAction(() -> child.setVisibility(View.GONE)).start();
-                }
-            }
+            final int barWidth = Math.max(dp(240), itemsLayout.getWidth());
+            final int barHeight = Math.max(dp(50), itemsLayout.getHeight());
             final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
             final int[] pending = {Math.max(0, Math.min(100, app.exteraless.settings.TelegatorFeaturesConfig.getJpegQuality()))};
 
             LinearLayout sliderBox = new LinearLayout(parentActivity);
-            sliderBox.setTag("telegator_inline_jpeg_slider");
             sliderBox.setOrientation(LinearLayout.HORIZONTAL);
             sliderBox.setGravity(Gravity.CENTER_VERTICAL);
-            sliderBox.setPadding(dp(12), dp(2), dp(6), dp(2));
-            sliderBox.setAlpha(0f);
+            sliderBox.setPadding(dp(16), dp(4), dp(8), dp(4));
+            android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
+            pillBg.setColor(0xEE1A1A1A);
+            pillBg.setCornerRadius(dp(25));
+            sliderBox.setBackground(pillBg);
 
             LinearLayout trackCol = new LinearLayout(parentActivity);
             trackCol.setOrientation(LinearLayout.VERTICAL);
@@ -8209,7 +8202,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             labelsRow.addView(minLbl, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
             labelsRow.addView(curLbl, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
             labelsRow.addView(maxLbl, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-            trackCol.addView(labelsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
+            trackCol.addView(labelsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 2));
 
             View barView = new View(parentActivity) {
                 private final android.graphics.Paint pActive = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -8268,7 +8261,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
             };
             trackCol.addView(barView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 24));
-            sliderBox.addView(trackCol, LayoutHelper.createLinear(180, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
+            sliderBox.addView(trackCol, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
+
+            final android.widget.PopupWindow popup = new android.widget.PopupWindow(sliderBox, barWidth, barHeight, true);
+            popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            popup.setOutsideTouchable(true);
+            popup.setOnDismissListener(() -> itemsLayout.animate().alpha(1f).setDuration(150).start());
 
             ImageView doneBtn = new ImageView(parentActivity);
             doneBtn.setScaleType(ImageView.ScaleType.CENTER);
@@ -8277,18 +8275,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             doneBtn.setBackground(Theme.createSimpleSelectorCircleDrawable(dp(34), 0x18FFFFFF, 0x33FFFFFF));
             doneBtn.setOnClickListener(dv -> {
                 app.exteraless.settings.TelegatorFeaturesConfig.setJpegQuality(pending[0]);
-                sliderBox.animate().alpha(0f).setDuration(140).withEndAction(() -> {
-                    itemsLayout.removeView(sliderBox);
-                    for (View child : hiddenChildren) {
-                        child.setVisibility(View.VISIBLE);
-                        child.animate().alpha(1f).setDuration(160).start();
-                    }
-                }).start();
+                popup.dismiss();
             });
             sliderBox.addView(doneBtn, LayoutHelper.createLinear(34, 34, Gravity.CENTER_VERTICAL));
 
-            itemsLayout.addView(sliderBox, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 48));
-            sliderBox.animate().alpha(1f).setDuration(180).start();
+            int[] loc = new int[2];
+            itemsLayout.getLocationInWindow(loc);
+            itemsLayout.animate().alpha(0f).setDuration(120).start();
+            popup.showAtLocation(itemsLayout, Gravity.TOP | Gravity.LEFT, loc[0], loc[1]);
             return true;
         });
         compressItem.setOnClickListener(v -> {
