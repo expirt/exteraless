@@ -9090,6 +9090,7 @@ public class ChatActivity extends BaseFragment implements
         boolean currentLeftButtonNoForwards = isCurrentLeftButtonNoForwards();
         int leftButtonAction = ChatsHelper.getLeftButtonAction(this, currentLeftButtonNoForwards);
         actionsButtonsLayout.setReplyButtonTextAndIcon(ChatsHelper.getLeftButtonText(leftButtonAction), ChatsHelper.getLeftButtonDrawable(leftButtonAction));
+        actionsButtonsLayout.setShareButtonTextAndIcon(LocaleController.getString(R.string.ShareMessages), R.drawable.msg_shareout, true);
         actionsButtonsLayout.setForwardButtonTextAndIcon(LocaleController.getString(R.string.Forward), R.drawable.input_forward, true);
         actionsButtonsLayout.setReplyButtonOnClickListener(v -> {
             chatsHelper.makeReplyButtonClick(this, isCurrentLeftButtonNoForwards());
@@ -9101,6 +9102,7 @@ public class ChatActivity extends BaseFragment implements
                 return false;
             });
         }
+        actionsButtonsLayout.setShareButtonOnClickListener(v -> shareSelectedMedia());
         actionsButtonsLayout.setForwardButtonOnClickListener(v -> {
             noForwardQuote = false;
             noForwardCaption = false;
@@ -14093,6 +14095,134 @@ public class ChatActivity extends BaseFragment implements
             }
         } catch (Exception ignore) {}
         return false;
+    }
+
+    private boolean isShareableMediaMessage(MessageObject msg) {
+        if (msg == null || msg.messageOwner == null || msg.messageOwner.noforwards || msg.isVoiceOnce() || msg.isRoundOnce() || msg.isAyuDeleted()) {
+            return false;
+        }
+        return msg.getDocument() != null
+                || (msg.photoThumbs != null && !msg.photoThumbs.isEmpty() && msg.messageOwner.media instanceof TLRPC.TL_messageMediaPhoto);
+    }
+
+    private void shareSelectedMedia() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        ArrayList<MessageObject> selected = new ArrayList<>();
+        for (int a = 1; a >= 0; a--) {
+            ArrayList<Integer> ids = new ArrayList<>();
+            for (int b = 0; b < selectedMessagesIds[a].size(); b++) {
+                ids.add(selectedMessagesIds[a].keyAt(b));
+            }
+            Collections.sort(ids);
+            for (int b = 0; b < ids.size(); b++) {
+                MessageObject msg = selectedMessagesIds[a].get(ids.get(b));
+                if (isShareableMediaMessage(msg)) {
+                    selected.add(msg);
+                }
+            }
+        }
+        if (selected.isEmpty()) {
+            return;
+        }
+        ArrayList<Uri> uris = new ArrayList<>();
+        ArrayList<String> mimes = new ArrayList<>();
+        int missingCount = 0;
+        for (MessageObject msg : selected) {
+            File file = FileLoader.getInstance(currentAccount).getPathToMessage(msg.messageOwner);
+            if ((file == null || !file.exists()) && msg.getDocument() != null) {
+                file = FileLoader.getInstance(currentAccount).getPathToAttach(msg.getDocument(), null, false, true);
+            }
+            if ((file == null || !file.exists()) && msg.messageOwner != null && !TextUtils.isEmpty(msg.messageOwner.attachPath)) {
+                file = new File(msg.messageOwner.attachPath);
+            }
+            if ((file == null || !file.exists()) && msg.photoThumbs != null && !msg.photoThumbs.isEmpty()) {
+                TLRPC.PhotoSize best = FileLoader.getClosestPhotoSizeWithSize(msg.photoThumbs, AndroidUtilities.getPhotoSize());
+                if (best != null) {
+                    file = FileLoader.getInstance(currentAccount).getPathToAttach(best, true);
+                }
+            }
+            if (file == null || !file.exists()) {
+                missingCount++;
+                continue;
+            }
+            Uri uri;
+            try {
+                if (Build.VERSION.SDK_INT >= 24) {
+                    uri = FileProvider.getUriForFile(getParentActivity(), ApplicationLoader.getApplicationId() + ".provider", file);
+                } else {
+                    uri = Uri.fromFile(file);
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+                missingCount++;
+                continue;
+            }
+            String mime;
+            if (msg.isVideo() || msg.isRoundVideo()) {
+                mime = "video/mp4";
+            } else if (msg.messageOwner != null && msg.messageOwner.media instanceof TLRPC.TL_messageMediaPhoto) {
+                mime = "image/jpeg";
+            } else {
+                mime = msg.getMimeType();
+            }
+            if (TextUtils.isEmpty(mime)) {
+                mime = "*/*";
+            }
+            uris.add(uri);
+            mimes.add(mime);
+        }
+        if (uris.isEmpty()) {
+            if (BulletinFactory.canShowBulletin(this)) {
+                BulletinFactory.of(this).createErrorBulletin("Download the selected files first to share them").show();
+            }
+            return;
+        }
+        Intent intent;
+        String mimeType = mimes.get(0);
+        if (uris.size() == 1) {
+            intent = new Intent(Intent.ACTION_SEND);
+            intent.setType(mimeType);
+            intent.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+        } else {
+            intent = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            boolean allSame = true;
+            String firstTop = mimeType.contains("/") ? mimeType.substring(0, mimeType.indexOf('/')) : "";
+            boolean allSameTop = !firstTop.isEmpty();
+            for (int i = 1; i < mimes.size(); i++) {
+                String m = mimes.get(i);
+                if (!m.equals(mimeType)) {
+                    allSame = false;
+                }
+                if (!m.startsWith(firstTop + "/")) {
+                    allSameTop = false;
+                }
+            }
+            intent.setType(allSame ? mimeType : (allSameTop ? (firstTop + "/*") : "*/*"));
+            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+        }
+        if (Build.VERSION.SDK_INT >= 24) {
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                ClipData clipData = ClipData.newRawUri("shared", uris.get(0));
+                for (int i = 1; i < uris.size(); i++) {
+                    clipData.addItem(new ClipData.Item(uris.get(i)));
+                }
+                intent.setClipData(clipData);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
+        try {
+            getParentActivity().startActivityForResult(Intent.createChooser(intent, LocaleController.getString(R.string.ShareFile)), 500);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        if (missingCount > 0 && BulletinFactory.canShowBulletin(this)) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, missingCount == 1 ? "1 file is not downloaded yet and was skipped" : (missingCount + " files are not downloaded yet and were skipped")).show();
+        }
+        clearSelectionMode();
     }
 
     private void share() {
@@ -22110,6 +22240,19 @@ public class ChatActivity extends BaseFragment implements
                         }
                     }
                     actionsButtonsLayout.showReplyButton(newVisibility == View.VISIBLE, true);
+                    boolean hasShareableMedia = false;
+                    if (!noforwards && !hasSelectedAyuDeletedMessage) {
+                        for (int a = 0; a < 2 && !hasShareableMedia; a++) {
+                            for (int b = 0, N = selectedMessagesIds[a].size(); b < N; b++) {
+                                if (isShareableMediaMessage(selectedMessagesIds[a].valueAt(b))) {
+                                    hasShareableMedia = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    actionsButtonsLayout.setShareButtonVisible(hasShareableMedia, true);
+                    actionsButtonsLayout.setShareButtonEnabled(hasShareableMedia, true);
                 }
 
                 if (editItem != null) {
