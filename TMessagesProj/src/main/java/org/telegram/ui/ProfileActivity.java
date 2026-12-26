@@ -13093,10 +13093,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextView.setRightDrawable2(null);
                     nameTextViewRightDrawable2ContentDescription = null;
                 }
-                Long selfEmojiDocId = (user != null && user.self) ? UserObject.getEmojiStatusDocumentId(user) : null;
-                if (user != null && !MessagesController.isSupportUser(user) && (DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0 || (user.self && selfEmojiDocId != null && selfEmojiDocId != 0))) {
+                Long localContactEmojiId = user != null ? app.exteraless.contacts.ContactCustomEmoji.get(user.id) : null;
+                Long selfEmojiDocId = (localContactEmojiId != null && localContactEmojiId != 0) ? localContactEmojiId : ((user != null && user.self) ? UserObject.getEmojiStatusDocumentId(user) : null);
+                boolean hasLocalOverride = selfEmojiDocId != null && selfEmojiDocId != 0;
+                if (user != null && !MessagesController.isSupportUser(user) && (hasLocalOverride || DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0)) {
                     rightIconIsStatus = true;
-                    if (user.self && (selfEmojiDocId != null && selfEmojiDocId != 0) && DialogObject.getEmojiStatusDocumentId(emojiStatus) == 0) {
+                    if (hasLocalOverride && (localContactEmojiId != null || DialogObject.getEmojiStatusDocumentId(emojiStatus) == 0)) {
                         TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
                         status.document_id = selfEmojiDocId;
                         nameTextView.setRightDrawable(getEmojiStatusDrawable(status, true, true));

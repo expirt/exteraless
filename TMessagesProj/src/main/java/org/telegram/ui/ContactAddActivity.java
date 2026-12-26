@@ -331,6 +331,8 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
                                                org.telegram.tgnet.tl.TL_stars.TL_starGiftUnique gift, Integer until) {
                     pendingCustomEmojiId = documentId != null ? documentId : 0L;
                     customEmojiChanged = true;
+                    app.exteraless.contacts.ContactCustomEmoji.set(user_id, pendingCustomEmojiId);
+                    getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
                     emojiPickerBtn.setImageResource(pendingCustomEmojiId != 0L ? R.drawable.msg_emoji_smiles : R.drawable.input_smile);
                     emojiPickerBtn.setColorFilter(new android.graphics.PorterDuffColorFilter(
                             Theme.getColor(pendingCustomEmojiId != 0L ? Theme.key_windowBackgroundWhiteBlueIcon : Theme.key_windowBackgroundWhiteGrayIcon),
