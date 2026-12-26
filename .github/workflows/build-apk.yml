@@ -115,17 +115,30 @@ jobs:
             echo "WARNING: RELEASE_KEYSTORE secret is empty"
           fi
 
-      - name: Cache CMake/NDK C++ build (arm64-v8a)
+      - name: Cache prebuilt native .so (arm64-v8a)
+        id: native_cache
         uses: actions/cache@v4
         with:
-          path: TMessagesProj/.cxx
-          key: ${{ runner.os }}-cxx-arm64-${{ hashFiles('TMessagesProj/jni/CMakeLists.txt', 'TMessagesProj/jni/voip/CMakeLists.txt', 'TMessagesProj/build.gradle') }}
-          restore-keys: |
-            ${{ runner.os }}-cxx-arm64-
+          path: ~/.cache/telegator-native-arm64
+          key: ${{ runner.os }}-native-so-arm64-${{ hashFiles('TMessagesProj/jni/**') }}
 
       - name: Build arm64-v8a APK
         run: |
           chmod +x gradlew
+          CACHE_DIR="$HOME/.cache/telegator-native-arm64"
+          JNI_DIR="TMessagesProj/src/main/jniLibs/arm64-v8a"
+          EXCLUDE_ARGS=""
+
+          if [ "${{ steps.native_cache.outputs.cache-hit }}" = "true" ] && ls "$CACHE_DIR"/*.so >/dev/null 2>&1; then
+            echo "Prebuilt arm64-v8a .so cache HIT — skipping CMake/ninja (~9.5 min saved)!"
+            mkdir -p "$JNI_DIR"
+            cp -f "$CACHE_DIR"/*.so "$JNI_DIR/"
+            ls -lh "$JNI_DIR/"
+            EXCLUDE_ARGS="-x :TMessagesProj:configureCMakeRelWithDebInfo[arm64-v8a] -x :TMessagesProj:buildCMakeRelWithDebInfo[arm64-v8a] -x :TMessagesProj:externalNativeBuildRelease"
+          else
+            echo "Prebuilt arm64-v8a .so cache MISS — building C++ via CMake/ninja..."
+          fi
+
           TASKS=$(./gradlew :TMessagesProj:tasks --all -PNATIVE_TARGET=arm64-v8a --no-daemon | awk '{print $1}' | grep -E '^assemble.*Release$' | sort -u)
           echo "Available release assemble tasks:"
           echo "$TASKS"
@@ -139,7 +152,15 @@ jobs:
             exit 1
           fi
           echo "Selected Gradle task: :TMessagesProj:$TARGET"
-          NATIVE_TARGET=arm64-v8a ./gradlew ":TMessagesProj:$TARGET" --no-daemon --build-cache --parallel
+          NATIVE_TARGET=arm64-v8a ./gradlew ":TMessagesProj:$TARGET" $EXCLUDE_ARGS --no-daemon --build-cache --parallel
+
+          if [ "${{ steps.native_cache.outputs.cache-hit }}" != "true" ]; then
+            echo "Saving compiled arm64-v8a .so outputs to $CACHE_DIR..."
+            mkdir -p "$CACHE_DIR"
+            rm -f "$CACHE_DIR"/*.so
+            find TMessagesProj/build/intermediates/cxx -path "*/arm64-v8a/*.so" ! -name "libtgwsproxy.so" -exec cp -f {} "$CACHE_DIR/" \;
+            ls -lh "$CACHE_DIR/"
+          fi
 
       - name: Sign APK with custom keystore (supports BKS, PKCS12, JKS)
         env:
