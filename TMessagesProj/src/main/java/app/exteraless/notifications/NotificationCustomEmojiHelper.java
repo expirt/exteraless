@@ -3,6 +3,7 @@ package app.exteraless.notifications;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.net.Uri;
 import android.text.TextUtils;
@@ -12,6 +13,8 @@ import androidx.core.app.Person;
 import androidx.core.content.FileProvider;
 
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLoader;
+import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.MessageObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
@@ -24,13 +27,9 @@ import app.exteraless.chats.LinkedCustomEmoji;
 import app.exteraless.settings.TelegatorFeaturesConfig;
 
 /**
- * Renders incoming custom emojis (both native TL_messageEntityCustomEmoji and
- * Telegator LinkedCustomEmoji tg://emoji?id=... links) into Android notifications.
- *
- * Modes (TelegatorFeaturesConfig.NOTIFICATION_CUSTOM_EMOJI_MODE):
- *   0 = Off
- *   1 = Small Inline PNG (wide transparent canvas so SystemUI doesn't enlarge it)
- *   2 = Right Thumbnail (compact 96x96 Bitmap set as notification largeIcon)
+ * Renders incoming custom emojis (native TL_messageEntityCustomEmoji and
+ * Telegator LinkedCustomEmoji tg://emoji?id=... links) into Android notifications
+ * by decoding their real cached static frame/thumb file (never an unattached drawable).
  */
 public final class NotificationCustomEmojiHelper {
 
@@ -74,44 +73,79 @@ public final class NotificationCustomEmojiHelper {
             return null;
         }
         try {
-            AnimatedEmojiDrawable drawable = AnimatedEmojiDrawable.make(account, AnimatedEmojiDrawable.CACHE_TYPE_ALERT_PREVIEW, documentId);
-            if (drawable == null) {
-                return null;
+            TLRPC.Document doc = AnimatedEmojiDrawable.findDocument(account, documentId);
+            if (doc != null) {
+                // 1. Try decoding the cached static image/webp directly
+                File docFile = FileLoader.getInstance(account).getPathToAttach(doc, true);
+                if (docFile != null && docFile.isFile() && docFile.length() > 0) {
+                    String lower = docFile.getName().toLowerCase();
+                    if (lower.endsWith(".webp") || lower.endsWith(".png") || lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+                        Bitmap decoded = BitmapFactory.decodeFile(docFile.getAbsolutePath());
+                        if (decoded != null) {
+                            Bitmap scaled = Bitmap.createScaledBitmap(decoded, sizePx, sizePx, true);
+                            if (scaled != decoded) decoded.recycle();
+                            return scaled;
+                        }
+                    }
+                }
+                // 2. Try document thumbnails (works for .tgs and .webm custom emojis!)
+                if (doc.thumbs != null) {
+                    for (TLRPC.PhotoSize thumb : doc.thumbs) {
+                        if (thumb instanceof TLRPC.TL_photoSize || thumb instanceof TLRPC.TL_photoCachedSize) {
+                            if (thumb.bytes != null && thumb.bytes.length > 0) {
+                                Bitmap decoded = BitmapFactory.decodeByteArray(thumb.bytes, 0, thumb.bytes.length);
+                                if (decoded != null) {
+                                    Bitmap scaled = Bitmap.createScaledBitmap(decoded, sizePx, sizePx, true);
+                                    if (scaled != decoded) decoded.recycle();
+                                    return scaled;
+                                }
+                            }
+                            File tFile = FileLoader.getInstance(account).getPathToAttach(thumb, true);
+                            if (tFile != null && tFile.isFile() && tFile.length() > 0) {
+                                Bitmap decoded = BitmapFactory.decodeFile(tFile.getAbsolutePath());
+                                if (decoded != null) {
+                                    Bitmap scaled = Bitmap.createScaledBitmap(decoded, sizePx, sizePx, true);
+                                    if (scaled != decoded) decoded.recycle();
+                                    return scaled;
+                                }
+                            }
+                        }
+                    }
+                }
+                // 3. Last resort: check ImageLoader memory cache for this document thumb
+                TLRPC.PhotoSize best = FileLoader.getClosestPhotoSizeWithSize(doc.thumbs, 90);
+                if (best != null) {
+                    Bitmap cached = ImageLoader.getInstance().getImageFromMemory(best.location, null, "90_90") != null
+                            ? ImageLoader.getInstance().getImageFromMemory(best.location, null, "90_90").getBitmap()
+                            : null;
+                    if (cached != null) {
+                        return Bitmap.createScaledBitmap(cached, sizePx, sizePx, true);
+                    }
+                }
             }
-            Bitmap bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(bmp);
-            drawable.setBounds(0, 0, sizePx, sizePx);
-            drawable.draw(canvas);
-            return bmp;
-        } catch (Throwable ignored) {
-            return null;
-        }
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     public static Uri createWideInlinePngUri(Context context, int account, long documentId) {
         if (context == null || documentId == 0L) {
             return null;
         }
-        Bitmap emoji = renderCachedEmojiBitmap(account, documentId, 64);
+        Bitmap emoji = renderCachedEmojiBitmap(account, documentId, 96);
         if (emoji == null) {
             return null;
         }
         try {
-            Bitmap wide = Bitmap.createBitmap(480, 80, Bitmap.Config.ARGB_8888);
-            Canvas canvas = new Canvas(wide);
-            canvas.drawBitmap(emoji, 8f, 8f, null);
-            emoji.recycle();
-
             File dir = new File(context.getCacheDir(), "notif_emoji");
             if (!dir.exists() && !dir.mkdirs()) {
-                wide.recycle();
+                emoji.recycle();
                 return null;
             }
             File out = new File(dir, "ce_" + documentId + ".png");
             try (FileOutputStream fos = new FileOutputStream(out)) {
-                wide.compress(Bitmap.CompressFormat.PNG, 100, fos);
+                emoji.compress(Bitmap.CompressFormat.PNG, 100, fos);
             }
-            wide.recycle();
+            emoji.recycle();
             Uri uri = FileProvider.getUriForFile(context, ApplicationLoader.getApplicationId() + ".provider", out);
             context.grantUriPermission("com.android.systemui", uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             return uri;

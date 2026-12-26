@@ -4446,7 +4446,13 @@ public class ImageLoader {
         if (compressFormat == Bitmap.CompressFormat.JPEG) {
             int customQ = app.exteraless.settings.TelegatorFeaturesConfig.getJpegQuality();
             if (customQ > 0) {
-                quality = Math.min(100, Math.max(1, customQ));
+                int clamped = Math.min(100, Math.max(1, customQ));
+                float scale = clamped / 100f;
+                quality = clamped;
+                if (clamped < 100) {
+                    maxWidth = Math.max(16f, maxWidth * scale);
+                    maxHeight = Math.max(16f, maxHeight * scale);
+                }
             }
         }
         if (bitmap == null) {
