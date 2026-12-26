@@ -16,7 +16,7 @@ Open-source Telegram client for Android with an exteraGram-compatible plugin run
 ---
 
 Built on **Telegram for Android 13.4.6** (forked from [exteraless](https://github.com/exteraless/exteraless) / [NagramX](https://github.com/risin42/NagramX)).
-Package: `com.telegator.app`. Targets 64-bit devices (`arm64-v8a`, `x86_64`) on Android 7.0+.
+Package: `com.telegator.app`. Targets 64-bit devices (`arm64-v8a`) on Android 7.0+.
 
 Download APKs from [GitHub Releases](https://github.com/expirt/telegator/releases) or [GitHub Actions](https://github.com/expirt/telegator/actions). Report bugs or request features in [Issues](https://github.com/expirt/telegator/issues).
 
