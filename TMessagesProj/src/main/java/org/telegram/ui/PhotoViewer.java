@@ -8162,6 +8162,42 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         compressItem.setState(videoConvertSupported && compressionsCount > 1, muteVideo, Math.min(resultWidth, resultHeight));
         compressItem.setContentDescription(getString("AccDescrVideoQuality", R.string.AccDescrVideoQuality));
         itemsLayout.addView(compressItem, LayoutHelper.createLinear(48, 48));
+        compressItem.setOnLongClickListener(v -> {
+            if (parentActivity == null || isCaptionOpen() || muteVideo) {
+                return false;
+            }
+            int initial = Math.max(0, Math.min(100, app.exteraless.settings.TelegatorFeaturesConfig.getJpegQuality()));
+            final int[] pending = {initial};
+            LinearLayout wrap = new LinearLayout(parentActivity);
+            wrap.setOrientation(LinearLayout.VERTICAL);
+            wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(12), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+            TextView lbl = new TextView(parentActivity);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            lbl.setGravity(Gravity.CENTER_HORIZONTAL);
+            lbl.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+            lbl.setText(initial == 0 ? "0% (Default)" : (initial + "%"));
+            wrap.addView(lbl, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
+            android.widget.SeekBar seek = new android.widget.SeekBar(parentActivity);
+            seek.setMax(100);
+            seek.setProgress(initial);
+            seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
+                    pending[0] = progress;
+                    lbl.setText(progress == 0 ? "0% (Default)" : (progress + "%"));
+                }
+                @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
+            });
+            wrap.addView(seek, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            new AlertDialog.Builder(parentActivity)
+                    .setTitle("JPEG Quality (0%–100%)")
+                    .setView(wrap)
+                    .setPositiveButton("Save", (d, w) -> app.exteraless.settings.TelegatorFeaturesConfig.setJpegQuality(pending[0]))
+                    .setNegativeButton("Cancel", null)
+                    .show();
+            return true;
+        });
         compressItem.setOnClickListener(v -> {
             if (isCaptionOpen() || muteVideo) {
                 return;

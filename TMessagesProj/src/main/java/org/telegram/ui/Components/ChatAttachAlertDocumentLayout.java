@@ -800,6 +800,58 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
         listView.smoothScrollToPosition(0);
     }
 
+    public void promptRenameSelectedFile(android.content.Context context) {
+        if (selectedFilesOrder.isEmpty() || context == null) {
+            return;
+        }
+        final String origPath = selectedFilesOrder.get(0);
+        final java.io.File origFile = new java.io.File(origPath);
+        if (!origFile.isFile()) {
+            return;
+        }
+        final org.telegram.ui.Components.EditTextBoldCursor et = new org.telegram.ui.Components.EditTextBoldCursor(context);
+        et.setText(origFile.getName());
+        et.setSingleLine(true);
+        et.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider));
+        et.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, resourcesProvider));
+        android.widget.FrameLayout wrap = new android.widget.FrameLayout(context);
+        wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+        wrap.addView(et, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        new org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider)
+                .setTitle("Rename File")
+                .setView(wrap)
+                .setPositiveButton("Rename", (d, w) -> {
+                    String newName = et.getText().toString().trim().replace('/', '_').replace('\\', '_');
+                    if (newName.isEmpty() || newName.equals(origFile.getName())) {
+                        return;
+                    }
+                    try {
+                        java.io.File dir = new java.io.File(context.getCacheDir(), "renamed_uploads");
+                        if (!dir.exists()) dir.mkdirs();
+                        java.io.File dst = new java.io.File(dir, newName);
+                        if (dst.exists()) dst.delete();
+                        try (java.io.FileInputStream in = new java.io.FileInputStream(origFile);
+                             java.io.FileOutputStream out = new java.io.FileOutputStream(dst)) {
+                            byte[] buf = new byte[65536];
+                            int n;
+                            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+                        }
+                        ListItem item = selectedFiles.remove(origPath);
+                        if (item != null) {
+                            item.file = dst;
+                            item.title = newName;
+                            selectedFiles.put(dst.getAbsolutePath(), item);
+                        }
+                        int idx = selectedFilesOrder.indexOf(origPath);
+                        if (idx >= 0) {
+                            selectedFilesOrder.set(idx, dst.getAbsolutePath());
+                        }
+                    } catch (Throwable ignored) {}
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     @Override
     public int getSelectedItemsCount() {
         return selectedFiles.size() + selectedMessages.size();

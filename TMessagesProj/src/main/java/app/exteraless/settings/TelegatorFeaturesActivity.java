@@ -66,8 +66,6 @@ public class TelegatorFeaturesActivity extends BaseFragment {
         entries.add(new Entry(TYPE_HEADER, "Media & Downloads", null, null));
         entries.add(new Entry(TYPE_CHECK, "Keep Background Downloads",
                 "Continue downloading files after leaving a chat", TelegatorFeaturesConfig.KEEP_BACKGROUND_DOWNLOADS));
-        entries.add(new Entry(TYPE_VALUE, "Photo Upload Quality",
-                "Override outgoing JPEG compression", TelegatorFeaturesConfig.JPEG_UPLOAD_QUALITY));
         entries.add(new Entry(TYPE_CHECK, "Rename Files Before Sending",
                 "Edit file name before uploading a document", TelegatorFeaturesConfig.RENAME_FILE_BEFORE_SEND));
         entries.add(new Entry(TYPE_CHECK, "Always Show Download Manager",

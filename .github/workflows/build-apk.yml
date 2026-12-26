@@ -16,6 +16,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
+          fetch-depth: 1
+        with:
           submodules: recursive
 
       - name: Set up JDK 21
@@ -139,18 +141,7 @@ jobs:
             echo "Prebuilt arm64-v8a .so cache MISS — building C++ via CMake/ninja..."
           fi
 
-          TASKS=$(./gradlew :TMessagesProj:tasks --all -PNATIVE_TARGET=arm64-v8a --no-daemon | awk '{print $1}' | grep -E '^assemble.*Release$' | sort -u)
-          echo "Available release assemble tasks:"
-          echo "$TASKS"
-          TARGET=$(echo "$TASKS" | grep -iE 'arm64|v8a' | head -n 1 || true)
-          if [ -z "$TARGET" ]; then
-            TARGET=$(echo "$TASKS" | head -n 1 || true)
-          fi
-          if [ -z "$TARGET" ]; then
-            echo "ERROR: No assemble*Release task found in :TMessagesProj"
-            ./gradlew tasks --no-daemon
-            exit 1
-          fi
+          TARGET="assembleRelease"
           echo "Selected Gradle task: :TMessagesProj:$TARGET"
           NATIVE_TARGET=arm64-v8a ./gradlew ":TMessagesProj:$TARGET" $EXCLUDE_ARGS --no-daemon --build-cache --parallel
 
