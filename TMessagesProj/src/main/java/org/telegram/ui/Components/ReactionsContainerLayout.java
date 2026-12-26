@@ -1195,7 +1195,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         }
         hasStar = false;
         if (type == TYPE_TAGS) {
-            allReactionsAvailable = UserConfig.getInstance(currentAccount).isPremium();
+            allReactionsAvailable = UserConfig.getInstance(currentAccount).isPremiumOrLocal();
             fillRecentReactionsList(visibleReactions);
         } else if (type == TYPE_MESSAGE_EFFECTS) {
             allReactionsAvailable = true;
@@ -1280,8 +1280,8 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             visibleReactions.add(ReactionsLayoutInBubble.VisibleReaction.asStar());
         }
         filterReactions(visibleReactions);
-        showExpandableReactions = !hitLimit && (!allReactionsAvailable && visibleReactions.size() > 16 || allReactionsAvailable && !UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).premiumFeaturesBlocked());
-        if (type == TYPE_TAGS && !UserConfig.getInstance(currentAccount).isPremium()) {
+        showExpandableReactions = !hitLimit && (!allReactionsAvailable && visibleReactions.size() > 16 || allReactionsAvailable && !UserConfig.getInstance(currentAccount).isPremiumOrLocal() && MessagesController.getInstance(currentAccount).premiumFeaturesBlocked());
+        if (type == TYPE_TAGS && !UserConfig.getInstance(currentAccount).isPremiumOrLocal()) {
             showExpandableReactions = false;
         }
         if (type == TYPE_STICKER_SET_EMOJI) {
@@ -1555,7 +1555,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         } else {
             if (type == TYPE_DEFAULT) {
                 for (ReactionsLayoutInBubble.VisibleReaction visibleReaction : PinnedElementsHelper.getFavoriteReactions(channelReactions)) {
-                    if (!hashSet.contains(visibleReaction) && (UserConfig.getInstance(currentAccount).isPremium() || visibleReaction.documentId == 0)) {
+                    if (!hashSet.contains(visibleReaction) && (UserConfig.getInstance(currentAccount).isPremiumOrLocal() || visibleReaction.documentId == 0)) {
                         hashSet.add(visibleReaction);
                         visibleReactions.add(visibleReaction);
                         added++;
@@ -1565,7 +1565,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
 
             for (int i = 0; i < topReactions.size(); i++) {
                 ReactionsLayoutInBubble.VisibleReaction visibleReaction = ReactionsLayoutInBubble.VisibleReaction.fromTL(topReactions.get(i));
-                if (!hashSet.contains(visibleReaction) && (type == TYPE_TAGS || UserConfig.getInstance(currentAccount).isPremium() || visibleReaction.documentId == 0)) {
+                if (!hashSet.contains(visibleReaction) && (type == TYPE_TAGS || UserConfig.getInstance(currentAccount).isPremiumOrLocal() || visibleReaction.documentId == 0)) {
                     hashSet.add(visibleReaction);
                     visibleReactions.add(visibleReaction);
                     added++;
@@ -1576,7 +1576,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             }
         }
 
-        if (type != TYPE_TAGS || UserConfig.getInstance(currentAccount).isPremium()) {
+        if (type != TYPE_TAGS || UserConfig.getInstance(currentAccount).isPremiumOrLocal()) {
             ArrayList<TLRPC.Reaction> recentReactions = MediaDataController.getInstance(currentAccount).getRecentReactions();
             for (int i = 0; i < recentReactions.size(); i++) {
                 ReactionsLayoutInBubble.VisibleReaction visibleReaction = ReactionsLayoutInBubble.VisibleReaction.fromTL(recentReactions.get(i));
@@ -1600,7 +1600,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
 
     private void checkPremiumReactions(List<TLRPC.TL_availableReaction> reactions) {
         premiumLockedReactions.clear();
-        if (UserConfig.getInstance(currentAccount).isPremium()) {
+        if (UserConfig.getInstance(currentAccount).isPremiumOrLocal()) {
             return;
         }
         try {
@@ -2191,7 +2191,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                 return;
             }
 
-            final boolean userIsPremium = UserConfig.getInstance(currentAccount).isPremium();
+            final boolean userIsPremium = UserConfig.getInstance(currentAccount).isPremiumOrLocal();
             isLocked = type == TYPE_TAGS && !userIsPremium || type == TYPE_MESSAGE_EFFECTS && react.premium && !userIsPremium;
             if (isLocked && lockIconView == null) {
                 lockIconView = new PremiumLockIconView(getContext(), PremiumLockIconView.TYPE_STICKERS_PREMIUM_LOCKED);

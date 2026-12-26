@@ -39,6 +39,7 @@ import app.exteraless.appearance.AppearanceConfig;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.UserObject;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
@@ -559,7 +560,8 @@ public class DrawerAccountPickerView extends FrameLayout {
             premiumStatusDrawable.setCurrentAccount(account);
 
             final int statusColor = Theme.getColor(COLOR_KEY_STATUS);
-            final long emojiStatusId = DialogObject.getEmojiStatusDocumentId(user.emoji_status);
+            final Long emojiStatusObj = UserObject.getEmojiStatusDocumentId(user);
+            final long emojiStatusId = emojiStatusObj != null ? emojiStatusObj : 0L;
             final boolean premium = MessagesController.getInstance(account).isPremiumUser(user);
             Drawable rightDrawable = null;
             if (emojiStatusId != 0) {
