@@ -8163,39 +8163,132 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         compressItem.setContentDescription(getString("AccDescrVideoQuality", R.string.AccDescrVideoQuality));
         itemsLayout.addView(compressItem, LayoutHelper.createLinear(48, 48));
         compressItem.setOnLongClickListener(v -> {
-            if (parentActivity == null || isCaptionOpen() || muteVideo) {
+            if (parentActivity == null || isCaptionOpen() || muteVideo || itemsLayout == null) {
                 return false;
             }
-            int initial = Math.max(0, Math.min(100, app.exteraless.settings.TelegatorFeaturesConfig.getJpegQuality()));
-            final int[] pending = {initial};
-            LinearLayout wrap = new LinearLayout(parentActivity);
-            wrap.setOrientation(LinearLayout.VERTICAL);
-            wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(12), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
-            TextView lbl = new TextView(parentActivity);
-            lbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-            lbl.setGravity(Gravity.CENTER_HORIZONTAL);
-            lbl.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-            lbl.setText(initial == 0 ? "0% (Default)" : (initial + "%"));
-            wrap.addView(lbl, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-            android.widget.SeekBar seek = new android.widget.SeekBar(parentActivity);
-            seek.setMax(100);
-            seek.setProgress(initial);
-            seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-                @Override
-                public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser) {
-                    pending[0] = progress;
-                    lbl.setText(progress == 0 ? "0% (Default)" : (progress + "%"));
+            if (itemsLayout.findViewWithTag("telegator_inline_jpeg_slider") != null) {
+                return true;
+            }
+            final java.util.ArrayList<View> hiddenChildren = new java.util.ArrayList<>();
+            for (int i = 0; i < itemsLayout.getChildCount(); i++) {
+                View child = itemsLayout.getChildAt(i);
+                if (child.getVisibility() == View.VISIBLE) {
+                    hiddenChildren.add(child);
+                    child.animate().alpha(0f).setDuration(150).withEndAction(() -> child.setVisibility(View.GONE)).start();
                 }
-                @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
-                @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
+            }
+            final int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+            final int[] pending = {Math.max(0, Math.min(100, app.exteraless.settings.TelegatorFeaturesConfig.getJpegQuality()))};
+
+            LinearLayout sliderBox = new LinearLayout(parentActivity);
+            sliderBox.setTag("telegator_inline_jpeg_slider");
+            sliderBox.setOrientation(LinearLayout.HORIZONTAL);
+            sliderBox.setGravity(Gravity.CENTER_VERTICAL);
+            sliderBox.setPadding(dp(12), dp(2), dp(6), dp(2));
+            sliderBox.setAlpha(0f);
+
+            LinearLayout trackCol = new LinearLayout(parentActivity);
+            trackCol.setOrientation(LinearLayout.VERTICAL);
+
+            LinearLayout labelsRow = new LinearLayout(parentActivity);
+            labelsRow.setOrientation(LinearLayout.HORIZONTAL);
+            TextView minLbl = new TextView(parentActivity);
+            minLbl.setText("0%");
+            minLbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            minLbl.setTextColor(0xBBFFFFFF);
+            TextView curLbl = new TextView(parentActivity);
+            curLbl.setText(pending[0] == 0 ? "Default" : (pending[0] + "%"));
+            curLbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            curLbl.setTypeface(AndroidUtilities.bold());
+            curLbl.setTextColor(0xFFFFFFFF);
+            curLbl.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView maxLbl = new TextView(parentActivity);
+            maxLbl.setText("100%");
+            maxLbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            maxLbl.setTextColor(0xBBFFFFFF);
+            labelsRow.addView(minLbl, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+            labelsRow.addView(curLbl, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+            labelsRow.addView(maxLbl, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+            trackCol.addView(labelsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
+
+            View barView = new View(parentActivity) {
+                private final android.graphics.Paint pActive = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                private final android.graphics.Paint pInactive = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                private final android.graphics.Paint pDot = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                private final android.graphics.RectF rect = new android.graphics.RectF();
+
+                {
+                    pActive.setColor(accent);
+                    pInactive.setColor(0x44FFFFFF);
+                    pDot.setColor(0xFF000000);
+                }
+
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    float h = getHeight();
+                    float w = getWidth();
+                    float cy = h / 2f;
+                    float trackH = dp(8);
+                    float pad = dp(6);
+                    float usableW = Math.max(1f, w - pad * 2f);
+                    float frac = pending[0] / 100f;
+                    float tx = pad + frac * usableW;
+
+                    rect.set(pad, cy - trackH / 2f, w - pad, cy + trackH / 2f);
+                    canvas.drawRoundRect(rect, trackH / 2f, trackH / 2f, pInactive);
+
+                    rect.set(pad, cy - trackH / 2f, Math.max(pad + trackH, tx - dp(4)), cy + trackH / 2f);
+                    canvas.drawRoundRect(rect, trackH / 2f, trackH / 2f, pActive);
+
+                    canvas.drawCircle(pad + usableW * 0.5f, cy, dp(2.2f), pDot);
+
+                    float thumbW = dp(4);
+                    float thumbH = dp(20);
+                    rect.set(tx - thumbW / 2f, cy - thumbH / 2f, tx + thumbW / 2f, cy + thumbH / 2f);
+                    canvas.drawRoundRect(rect, thumbW / 2f, thumbW / 2f, pActive);
+                }
+
+                @Override
+                public boolean onTouchEvent(MotionEvent event) {
+                    float pad = dp(6);
+                    float usableW = Math.max(1f, getWidth() - pad * 2f);
+                    if (event.getAction() == MotionEvent.ACTION_DOWN || event.getAction() == MotionEvent.ACTION_MOVE || event.getAction() == MotionEvent.ACTION_UP) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                        float frac = Math.max(0f, Math.min(1f, (event.getX() - pad) / usableW));
+                        int val = Math.round(frac * 100f);
+                        pending[0] = val;
+                        curLbl.setText(val == 0 ? "Default" : (val + "%"));
+                        invalidate();
+                        if (event.getAction() == MotionEvent.ACTION_UP) {
+                            app.exteraless.settings.TelegatorFeaturesConfig.setJpegQuality(val);
+                        }
+                        return true;
+                    }
+                    return super.onTouchEvent(event);
+                }
+            };
+            trackCol.addView(barView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 24));
+            sliderBox.addView(trackCol, LayoutHelper.createLinear(180, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
+
+            ImageView doneBtn = new ImageView(parentActivity);
+            doneBtn.setScaleType(ImageView.ScaleType.CENTER);
+            doneBtn.setImageResource(R.drawable.ic_ab_done);
+            doneBtn.setColorFilter(new PorterDuffColorFilter(accent, PorterDuff.Mode.SRC_IN));
+            doneBtn.setBackground(Theme.createSimpleSelectorCircleDrawable(dp(34), 0x18FFFFFF, 0x33FFFFFF));
+            doneBtn.setOnClickListener(dv -> {
+                app.exteraless.settings.TelegatorFeaturesConfig.setJpegQuality(pending[0]);
+                sliderBox.animate().alpha(0f).setDuration(140).withEndAction(() -> {
+                    itemsLayout.removeView(sliderBox);
+                    for (View child : hiddenChildren) {
+                        child.setVisibility(View.VISIBLE);
+                        child.animate().alpha(1f).setDuration(160).start();
+                    }
+                }).start();
             });
-            wrap.addView(seek, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            new AlertDialog.Builder(parentActivity)
-                    .setTitle("JPEG Quality (0%–100%)")
-                    .setView(wrap)
-                    .setPositiveButton("Save", (d, w) -> app.exteraless.settings.TelegatorFeaturesConfig.setJpegQuality(pending[0]))
-                    .setNegativeButton("Cancel", null)
-                    .show();
+            sliderBox.addView(doneBtn, LayoutHelper.createLinear(34, 34, Gravity.CENTER_VERTICAL));
+
+            itemsLayout.addView(sliderBox, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 48));
+            sliderBox.animate().alpha(1f).setDuration(180).start();
             return true;
         });
         compressItem.setOnClickListener(v -> {

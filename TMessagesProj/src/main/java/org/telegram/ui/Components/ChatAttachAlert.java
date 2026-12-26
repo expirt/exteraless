@@ -3624,8 +3624,8 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         ImageView renameFileMoreBtn = new ImageView(context);
         renameFileMoreBtn.setScaleType(ImageView.ScaleType.CENTER);
         renameFileMoreBtn.setImageResource(R.drawable.ic_ab_other);
-        renameFileMoreBtn.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_dialogFloatingIcon), PorterDuff.Mode.SRC_IN));
-        renameFileMoreBtn.setBackground(Theme.createCircleSelectorDrawable(getThemedColor(Theme.key_listSelector), 0, 0));
+        renameFileMoreBtn.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN));
+        renameFileMoreBtn.setBackground(Theme.createSimpleSelectorCircleDrawable(dp(36), 0x22FFFFFF, 0x44FFFFFF));
         renameFileMoreBtn.setOnClickListener(v -> {
             if (documentLayout != null && documentLayout.getSelectedItemsCount() > 0) {
                 new org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider)
@@ -3633,7 +3633,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         .show();
             }
         });
-        writeButtonContainer.addView(renameFileMoreBtn, LayoutHelper.createFrame(38, 38, Gravity.LEFT | Gravity.CENTER_VERTICAL, -6, 0, 0, 0));
+        containerView.addView(renameFileMoreBtn, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 90, 7));
         writeButton.setTranslationX(backgroundPaddingLeft);
         writeButton.setCircleSize(dp(52), dp(38));
         writeButton.setCirclePadding(dp(7), dp(6));
