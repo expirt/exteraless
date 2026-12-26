@@ -33,6 +33,7 @@ public final class MenuOptionsConfig {
     public static final String PROFILE_BLOCK_USER = "profile_block_user";
     public static final String PROFILE_EDIT_CONTACT = "profile_edit_contact";
     public static final String PROFILE_DELETE_CONTACT = "profile_delete_contact";
+    public static final String PROFILE_MANAGE_PRIVACY = "profile_manage_privacy";
     public static final String PROFILE_SEND_GIFT = "profile_send_gift";
     public static final String PROFILE_SEND_MONEY = "profile_send_money";
     public static final String PROFILE_START_SECRET = "profile_start_secret";

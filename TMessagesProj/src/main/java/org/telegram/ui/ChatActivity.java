@@ -5231,10 +5231,7 @@ public class ChatActivity extends BaseFragment implements
             if (NaConfig.INSTANCE.getChatMenuItemViewDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_VIEW_DELETED)) headerItem.lazilyAddSubItem(nkbtn_viewDeleted, R.drawable.msg_view_file, getString(R.string.ViewDeleted));
             if (NaConfig.INSTANCE.getChatMenuItemClearDeleted().Bool() && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_CLEAR_DELETED)) headerItem.lazilyAddSubItem(nkbtn_clearDeleted, R.drawable.msg_clear, getString(R.string.ClearDeleted));
             if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.CHAT_GHOST_EXCLUSION)) {
-                boolean ghostExcluded = com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(dialog_id)
-                        || com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeTypingExclusion(dialog_id);
-                headerItem.lazilyAddSubItem(nkbtn_ghost_exclusion, R.drawable.msg_secret,
-                        ghostExcluded ? "Remove Ghost Exclusion" : "Exclude from Ghost Mode");
+                headerItem.lazilyAddSubItem(nkbtn_ghost_exclusion, R.drawable.msg_secret, "Ghost Mode Options");
             }
             if (NaConfig.INSTANCE.getChatMenuItemDeleteOwnMessages().Bool() && (ChatObject.isMegagroup(currentChat) || currentChat != null && !ChatObject.isChannel(currentChat))) {
                 headerItem.lazilyAddSubItem(nkheaderbtn_zibi, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteAllFromSelf));
@@ -49658,15 +49655,45 @@ public class ChatActivity extends BaseFragment implements
                 button.setTextColor(Theme.getColor(Theme.key_dialogTextRed));
             }
         } else if (id == nkbtn_ghost_exclusion) {
-                            boolean currentlyExcluded = com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(dialog_id)
-                                    || com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeTypingExclusion(dialog_id);
-                            boolean next = !currentlyExcluded;
-                            com.radolyn.ayugram.utils.AyuGhostPreferences.setGhostModeReadExclusion(dialog_id, next);
-                            com.radolyn.ayugram.utils.AyuGhostPreferences.setGhostModeTypingExclusion(dialog_id, next);
-                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(
-                                    R.raw.chats_infotip,
-                                    next ? "Chat excluded from Ghost Mode" : "Ghost Mode re-enabled for this chat").show();
-                        } else if (id == nkbtn_viewDeleted) {
+            if (getParentActivity() != null) {
+                android.widget.LinearLayout list = new android.widget.LinearLayout(getParentActivity());
+                list.setOrientation(android.widget.LinearLayout.VERTICAL);
+
+                org.telegram.ui.Cells.TextCheckCell readCell = new org.telegram.ui.Cells.TextCheckCell(getParentActivity());
+                boolean readHidden = !com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(dialog_id);
+                readCell.setTextAndValueAndCheck("Hide Read Receipts",
+                        readHidden ? "They can't see when you read" : "They can see read receipts",
+                        readHidden, true, true);
+                readCell.setOnClickListener(v -> {
+                    boolean hideNow = !readCell.isChecked();
+                    readCell.setTextAndValueAndCheck("Hide Read Receipts",
+                            hideNow ? "They can't see when you read" : "They can see read receipts",
+                            hideNow, true, true);
+                    com.radolyn.ayugram.utils.AyuGhostPreferences.setGhostModeReadExclusion(dialog_id, !hideNow);
+                });
+                list.addView(readCell);
+
+                org.telegram.ui.Cells.TextCheckCell typingCell = new org.telegram.ui.Cells.TextCheckCell(getParentActivity());
+                boolean typingHidden = !com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeTypingExclusion(dialog_id);
+                typingCell.setTextAndValueAndCheck("Hide Typing Status",
+                        typingHidden ? "They can't see when you're typing" : "They can see typing status",
+                        typingHidden, true, false);
+                typingCell.setOnClickListener(v -> {
+                    boolean hideNow = !typingCell.isChecked();
+                    typingCell.setTextAndValueAndCheck("Hide Typing Status",
+                            hideNow ? "They can't see when you're typing" : "They can see typing status",
+                            hideNow, true, false);
+                    com.radolyn.ayugram.utils.AyuGhostPreferences.setGhostModeTypingExclusion(dialog_id, !hideNow);
+                });
+                list.addView(typingCell);
+
+                new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity(), resourceProvider)
+                        .setTitle("Ghost Mode Options")
+                        .setView(list)
+                        .setPositiveButton(LocaleController.getString(R.string.Done), null)
+                        .show();
+            }
+        } else if (id == nkbtn_viewDeleted) {
             presentFragment(new AyuViewDeleted(dialog_id));
         } else if (id == nkbtn_bookmarks_manager) {
             presentFragment(new BookmarksActivity(dialog_id));

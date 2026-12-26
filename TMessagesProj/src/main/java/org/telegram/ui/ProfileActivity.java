@@ -641,6 +641,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int share_contact = 3;
     private final static int edit_contact = 4;
     private final static int delete_contact = 5;
+    private final static int manage_contact_privacy = 199;
     private final static int leave_group = 7;
     private final static int invite_to_group = 9;
     private final static int share = 10;
@@ -3115,6 +3116,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     Bundle args = new Bundle();
                     args.putLong("user_id", userId);
                     presentFragment(new ContactAddActivity(args, resourcesProvider));
+                } else if (id == manage_contact_privacy) {
+                    presentFragment(new app.exteraless.contacts.ContactPrivacyActivity(userId));
                 } else if (id == delete_contact) {
                     final TLRPC.User user = getMessagesController().getUser(userId);
                     if (user == null || getParentActivity() == null) {
@@ -13746,6 +13749,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_DELETE_CONTACT)) {
                         otherItem.addSubItem(delete_contact, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteContact));
+                    }
+                    if (app.exteraless.settings.MenuOptionsConfig.isEnabled(app.exteraless.settings.MenuOptionsConfig.PROFILE_MANAGE_PRIVACY)) {
+                        otherItem.addSubItem(manage_contact_privacy, R.drawable.msg_permissions, "Manage Privacy");
                     }
                 }
                 if (!UserObject.isDeleted(user) && !isBot && currentEncryptedChat == null && !userBlocked && userId != 333000 && userId != 777000 && userId != 42777) {

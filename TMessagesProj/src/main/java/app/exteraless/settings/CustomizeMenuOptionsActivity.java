@@ -80,6 +80,7 @@ public class CustomizeMenuOptionsActivity extends BaseFragment {
         entries.add(new Entry(TYPE_CHECK, "Block User", MenuOptionsConfig.PROFILE_BLOCK_USER));
         entries.add(new Entry(TYPE_CHECK, "Edit Contact", MenuOptionsConfig.PROFILE_EDIT_CONTACT));
         entries.add(new Entry(TYPE_CHECK, "Delete Contact", MenuOptionsConfig.PROFILE_DELETE_CONTACT));
+        entries.add(new Entry(TYPE_CHECK, "Manage Privacy", MenuOptionsConfig.PROFILE_MANAGE_PRIVACY));
         entries.add(new Entry(TYPE_CHECK, "Send a Gift", MenuOptionsConfig.PROFILE_SEND_GIFT));
         entries.add(new Entry(TYPE_CHECK, "Send Money", MenuOptionsConfig.PROFILE_SEND_MONEY));
         entries.add(new Entry(TYPE_CHECK, "Start Secret Chat", MenuOptionsConfig.PROFILE_START_SECRET));
