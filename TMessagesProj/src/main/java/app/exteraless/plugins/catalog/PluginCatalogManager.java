@@ -780,8 +780,17 @@ public final class PluginCatalogManager {
                 if (id == NotificationCenter.fileLoaded && args.length > 0 && attachName.equals(args[0])) {
                     NotificationCenter.getInstance(account).removeObserver(holder[0], NotificationCenter.fileLoaded);
                     NotificationCenter.getInstance(account).removeObserver(holder[0], NotificationCenter.fileLoadFailed);
-                    File file = FileLoader.getInstance(account).getPathToMessage(plugin.messageObject.messageOwner);
-                    if (file != null && file.isFile()) {
+                    File file = null;
+                    if (args.length > 1 && args[1] instanceof File) {
+                        file = (File) args[1];
+                    }
+                    if (file == null || !file.isFile() || file.length() == 0) {
+                        file = FileLoader.getInstance(account).getPathToAttach(plugin.messageObject.getDocument(), true);
+                    }
+                    if (file == null || !file.isFile() || file.length() == 0) {
+                        file = FileLoader.getInstance(account).getPathToMessage(plugin.messageObject.messageOwner);
+                    }
+                    if (file != null && file.isFile() && file.length() > 0) {
                         PluginInstallHelper.confirmAndInstall(activity, file);
                         if (callback != null) {
                             callback.onComplete(true, null);

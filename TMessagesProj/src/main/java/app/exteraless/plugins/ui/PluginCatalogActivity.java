@@ -7,6 +7,14 @@ import android.content.Context;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.widget.ImageView;
+import android.widget.TextView;
+import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.UniversalRecyclerView;
+import java.util.Locale;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -161,8 +169,11 @@ public class PluginCatalogActivity extends BasePreferencesActivity {
             for (CatalogPlugin plugin : matches) {
                 int id = nextId++;
                 pluginByItemId.put(id, plugin);
-                String sub = buildPluginSubtitle(plugin, repoKey == null);
-                items.add(UItem.asButtonWithSubtext(id, R.drawable.msg_plugins, plugin.name, sub, 64, 60));
+                UItem cardItem = UItem.ofFactory(CatalogPluginFactory.class);
+                cardItem.id = id;
+                cardItem.object = plugin;
+                cardItem.text = repoKey == null ? plugin.repoName : null;
+                items.add(cardItem);
             }
             items.add(UItem.asShadow("Tap any plugin to download and install."));
             return;
@@ -186,8 +197,11 @@ public class PluginCatalogActivity extends BasePreferencesActivity {
             for (CatalogPlugin plugin : repo.plugins) {
                 int id = nextId++;
                 pluginByItemId.put(id, plugin);
-                String sub = buildPluginSubtitle(plugin, false);
-                items.add(UItem.asButtonWithSubtext(id, R.drawable.msg_plugins, plugin.name, sub, 64, 60));
+                UItem cardItem = UItem.ofFactory(CatalogPluginFactory.class);
+                cardItem.id = id;
+                cardItem.object = plugin;
+                cardItem.text = null;
+                items.add(cardItem);
             }
             items.add(UItem.asShadow(repo.type == PluginCatalogManager.RepoType.CHANNEL
                     ? "Installed directly from public channel without joining."
@@ -216,6 +230,187 @@ public class PluginCatalogActivity extends BasePreferencesActivity {
             items.add(UItem.asButtonWithSubtext(id, icon, repo.name, status, 64, 60));
         }
         items.add(UItem.asShadow("Use search to find plugins or descriptions across all repositories. Long-press a repository to remove it."));
+    }
+
+    static {
+        UItem.UItemFactory.setup(new CatalogPluginFactory());
+    }
+
+    private static final int[] ICON_PALETTE = {
+            0xFFE53935, 0xFF8E24AA, 0xFF3949AB, 0xFF1E88E5,
+            0xFF00897B, 0xFF43A047, 0xFFFB8C00, 0xFF6D4C41
+    };
+
+    private static String cleanPluginDescription(String raw) {
+        if (TextUtils.isEmpty(raw)) {
+            return "";
+        }
+        return raw.replace('\n', ' ').replaceAll("\\s+", " ").trim();
+    }
+
+    private static final class CatalogPluginCell extends LinearLayout {
+        private final FrameLayout iconBox;
+        private final TextView titleView;
+        private final TextView versionBadge;
+        private final TextView descView;
+        private final TextView metaView;
+        private final LinearLayout chipsRow;
+
+        CatalogPluginCell(Context context) {
+            super(context);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.TOP);
+            setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+            setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+
+            iconBox = new FrameLayout(context);
+            ImageView iconView = new ImageView(context);
+            iconView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            iconView.setImageResource(R.drawable.msg_plugins);
+            iconView.setColorFilter(0xFFFFFFFF);
+            iconBox.addView(iconView, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+            addView(iconBox, LayoutHelper.createLinear(44, 44, Gravity.TOP, 0, 2, 14, 0));
+
+            LinearLayout body = new LinearLayout(context);
+            body.setOrientation(VERTICAL);
+            addView(body, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+            LinearLayout titleRow = new LinearLayout(context);
+            titleRow.setOrientation(HORIZONTAL);
+            titleRow.setGravity(Gravity.CENTER_VERTICAL);
+            body.addView(titleRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            titleView = new TextView(context);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            titleView.setTypeface(Typeface.DEFAULT_BOLD);
+            titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            titleView.setSingleLine(true);
+            titleView.setEllipsize(TextUtils.TruncateAt.END);
+            titleRow.addView(titleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0f, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
+
+            versionBadge = new TextView(context);
+            versionBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+            versionBadge.setTypeface(Typeface.DEFAULT_BOLD);
+            versionBadge.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(1), AndroidUtilities.dp(6), AndroidUtilities.dp(1));
+            versionBadge.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            GradientDrawable verBg = new GradientDrawable();
+            verBg.setCornerRadius(AndroidUtilities.dp(6));
+            verBg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2), 0.16f));
+            versionBadge.setBackground(verBg);
+            titleRow.addView(versionBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+
+            descView = new TextView(context);
+            descView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            descView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            descView.setMaxLines(2);
+            descView.setEllipsize(TextUtils.TruncateAt.END);
+            body.addView(descView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
+
+            metaView = new TextView(context);
+            metaView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            metaView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            metaView.setSingleLine(true);
+            metaView.setEllipsize(TextUtils.TruncateAt.END);
+            body.addView(metaView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
+
+            chipsRow = new LinearLayout(context);
+            chipsRow.setOrientation(HORIZONTAL);
+            body.addView(chipsRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 0));
+        }
+
+        void bind(CatalogPlugin p, CharSequence repoLabel) {
+            if (p == null) {
+                return;
+            }
+            int hash = Math.abs((p.name != null ? p.name : "").hashCode());
+            GradientDrawable iconBg = new GradientDrawable();
+            iconBg.setCornerRadius(AndroidUtilities.dp(12));
+            iconBg.setColor(ICON_PALETTE[hash % ICON_PALETTE.length]);
+            iconBox.setBackground(iconBg);
+
+            titleView.setText(!TextUtils.isEmpty(p.name) ? p.name : (p.fileName != null ? p.fileName : "Plugin"));
+
+            if (!TextUtils.isEmpty(p.version)) {
+                versionBadge.setText(p.version);
+                versionBadge.setVisibility(View.VISIBLE);
+            } else {
+                versionBadge.setVisibility(View.GONE);
+            }
+
+            String desc = cleanPluginDescription(p.description);
+            if (!TextUtils.isEmpty(desc)) {
+                descView.setText(desc);
+                descView.setVisibility(View.VISIBLE);
+            } else {
+                descView.setVisibility(View.GONE);
+            }
+
+            StringBuilder meta = new StringBuilder();
+            if (!TextUtils.isEmpty(p.author)) {
+                meta.append(p.author);
+            }
+            if (!TextUtils.isEmpty(repoLabel)) {
+                if (meta.length() > 0) meta.append(" • ");
+                meta.append(repoLabel);
+            }
+            if (meta.length() > 0) {
+                metaView.setText(meta.toString());
+                metaView.setVisibility(View.VISIBLE);
+            } else {
+                metaView.setVisibility(View.GONE);
+            }
+
+            chipsRow.removeAllViews();
+            if (!TextUtils.isEmpty(p.category)) {
+                String[] cats = p.category.split(",");
+                int accent = Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4);
+                int shown = 0;
+                for (String rawCat : cats) {
+                    String cat = rawCat.trim().toUpperCase(Locale.ROOT);
+                    if (cat.isEmpty() || shown >= 3) continue;
+                    TextView chip = new TextView(getContext());
+                    chip.setText(cat);
+                    chip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+                    chip.setTypeface(Typeface.DEFAULT_BOLD);
+                    chip.setTextColor(accent);
+                    chip.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(2), AndroidUtilities.dp(6), AndroidUtilities.dp(2));
+                    GradientDrawable chipBg = new GradientDrawable();
+                    chipBg.setCornerRadius(AndroidUtilities.dp(5));
+                    chipBg.setColor(Theme.multAlpha(accent, 0.14f));
+                    chip.setBackground(chipBg);
+                    chipsRow.addView(chip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 6, 0));
+                    shown++;
+                }
+                chipsRow.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
+            } else {
+                chipsRow.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    public static final class CatalogPluginFactory extends UItem.UItemFactory<CatalogPluginCell> {
+        @Override
+        public CatalogPluginCell createView(Context context, RecyclerListView listView, int currentAccount,
+                                            int classGuid, Theme.ResourcesProvider resourcesProvider) {
+            return new CatalogPluginCell(context);
+        }
+
+        @Override
+        public void bindView(View view, UItem item, boolean divider, UniversalAdapter adapter,
+                             UniversalRecyclerView listView) {
+            CatalogPluginCell cell = (CatalogPluginCell) view;
+            cell.bind(item.object instanceof CatalogPlugin ? (CatalogPlugin) item.object : null, item.text);
+        }
+
+        @Override
+        public boolean equals(UItem a, UItem b) {
+            return a.id == b.id;
+        }
+
+        @Override
+        public boolean contentsEquals(UItem a, UItem b) {
+            return a.id == b.id && a.object == b.object;
+        }
     }
 
     private static String buildPluginSubtitle(CatalogPlugin p, boolean includeRepo) {

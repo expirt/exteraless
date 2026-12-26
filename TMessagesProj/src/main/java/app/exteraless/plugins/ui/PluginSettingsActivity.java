@@ -923,8 +923,13 @@ public class PluginSettingsActivity extends BasePreferencesActivity {
 
     private boolean tryHandleUnmappedExteraClick(UItem item) {
         try {
-            if (item.object instanceof app.exteraless.plugins.models.SettingItem) {
-                app.exteraless.plugins.models.SettingItem si = (app.exteraless.plugins.models.SettingItem) item.object;
+            app.exteraless.plugins.models.SettingItem si = null;
+            if (item.settingItem instanceof app.exteraless.plugins.models.SettingItem) {
+                si = (app.exteraless.plugins.models.SettingItem) item.settingItem;
+            } else if (item.object instanceof app.exteraless.plugins.models.SettingItem) {
+                si = (app.exteraless.plugins.models.SettingItem) item.object;
+            }
+            if (si != null) {
                 String alias = si.getLinkAlias();
                 if (!TextUtils.isEmpty(alias)) {
                     String title = item.text != null ? item.text.toString() : getTitle();
