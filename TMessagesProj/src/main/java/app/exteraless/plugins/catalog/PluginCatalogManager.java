@@ -42,6 +42,8 @@ public final class PluginCatalogManager {
 
     private static final String PREFS_NAME = "exteraless_plugin_catalog";
     private static final String KEY_REPOS = "repos_json";
+    private static final String KEY_SEEDED_UNIFIED = "seeded_unified_v1";
+    public static final String DEFAULT_UNIFIED_REPO = "https://github.com/expirt/telegator-plugins";
     private static final long MAX_INDEX_BYTES = 1024L * 1024L;
     private static final long MAX_PLUGIN_BYTES = 2L * 1024L * 1024L;
     private static final long MAX_ARCHIVE_BYTES = 10L * 1024L * 1024L;
@@ -264,6 +266,39 @@ public final class PluginCatalogManager {
                 FileLog.e(e);
             }
         }
+        if (!prefs.getBoolean(KEY_SEEDED_UNIFIED, false)) {
+            boolean changed = false;
+            changed |= seedDefaultRepo(RepoType.GIT, DEFAULT_UNIFIED_REPO,
+                    "Telegator Unified Plugins",
+                    "Auto-updated catalog aggregating public exteraGram/Telegator plugins from GitHub.");
+            changed |= seedDefaultRepo(RepoType.CHANNEL, "exteraPluginsSup",
+                    "@exteraPluginsSup", "Community exteraGram plugin repository channel");
+            changed |= seedDefaultRepo(RepoType.CHANNEL, "quantaplugins",
+                    "@quantaplugins", "Quanta! plugin channel");
+            prefs.edit().putBoolean(KEY_SEEDED_UNIFIED, true).apply();
+            if (changed) {
+                saveRepos();
+            }
+        }
+    }
+
+    private boolean seedDefaultRepo(RepoType type, String source, String name, String description) {
+        String key = type.name() + ":" + source.toLowerCase(Locale.ROOT);
+        for (CatalogRepo existing : repos) {
+            if (existing.key().equals(key)) {
+                return false;
+            }
+        }
+        CatalogRepo repo = new CatalogRepo();
+        repo.type = type;
+        repo.source = source;
+        repo.name = name;
+        repo.description = description;
+        if (type == RepoType.GIT) {
+            repo.homepage = source;
+        }
+        repos.add(repo);
+        return true;
     }
 
     private synchronized void saveRepos() {
