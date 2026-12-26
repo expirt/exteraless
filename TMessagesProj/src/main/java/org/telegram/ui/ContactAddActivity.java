@@ -316,48 +316,40 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
                 android.graphics.PorterDuff.Mode.SRC_IN));
         emojiPickerBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector)));
         emojiPickerBtn.setOnClickListener(v -> {
-            org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider);
-            b.setTitle("Contact Custom Emoji");
-            CharSequence[] opts = pendingCustomEmojiId != 0L
-                    ? new CharSequence[]{"Set Custom Emoji ID", "Remove Custom Emoji"}
-                    : new CharSequence[]{"Set Custom Emoji ID"};
-            b.setItems(opts, (d, which) -> {
-                if (which == 1) {
-                    pendingCustomEmojiId = 0L;
+            final org.telegram.ui.SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[] popup =
+                    new org.telegram.ui.SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[1];
+            org.telegram.ui.SelectAnimatedEmojiDialog emojiDialog = new org.telegram.ui.SelectAnimatedEmojiDialog(
+                    ContactAddActivity.this,
+                    context,
+                    true,
+                    null,
+                    org.telegram.ui.SelectAnimatedEmojiDialog.TYPE_EMOJI_STATUS,
+                    resourcesProvider
+            ) {
+                @Override
+                protected void onEmojiSelected(View view, Long documentId, TLRPC.Document document,
+                                               org.telegram.tgnet.tl.TL_stars.TL_starGiftUnique gift, Integer until) {
+                    pendingCustomEmojiId = documentId != null ? documentId : 0L;
                     customEmojiChanged = true;
+                    emojiPickerBtn.setImageResource(pendingCustomEmojiId != 0L ? R.drawable.msg_emoji_smiles : R.drawable.input_smile);
                     emojiPickerBtn.setColorFilter(new android.graphics.PorterDuffColorFilter(
-                            Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon),
+                            Theme.getColor(pendingCustomEmojiId != 0L ? Theme.key_windowBackgroundWhiteBlueIcon : Theme.key_windowBackgroundWhiteGrayIcon),
                             android.graphics.PorterDuff.Mode.SRC_IN));
-                    return;
+                    if (popup[0] != null) {
+                        popup[0].dismiss();
+                    }
                 }
-                org.telegram.ui.Components.EditTextBoldCursor et = new org.telegram.ui.Components.EditTextBoldCursor(context);
-                et.setHint("Paste custom emoji document ID");
-                et.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-                if (pendingCustomEmojiId != 0L) {
-                    et.setText(String.valueOf(pendingCustomEmojiId));
-                }
-                et.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-                et.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
-                android.widget.FrameLayout wrap = new android.widget.FrameLayout(context);
-                wrap.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
-                wrap.addView(et, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-                new org.telegram.ui.ActionBar.AlertDialog.Builder(context, resourcesProvider)
-                        .setTitle("Custom Emoji ID")
-                        .setView(wrap)
-                        .setPositiveButton("Save", (d2, w2) -> {
-                            try {
-                                String raw = et.getText().toString().trim();
-                                pendingCustomEmojiId = raw.isEmpty() ? 0L : Long.parseLong(raw);
-                                customEmojiChanged = true;
-                                emojiPickerBtn.setColorFilter(new android.graphics.PorterDuffColorFilter(
-                                        Theme.getColor(pendingCustomEmojiId != 0L ? Theme.key_windowBackgroundWhiteBlueIcon : Theme.key_windowBackgroundWhiteGrayIcon),
-                                        android.graphics.PorterDuff.Mode.SRC_IN));
-                            } catch (Exception ignored) {}
-                        })
-                        .setNegativeButton("Cancel", null)
-                        .show();
-            });
-            b.show();
+            };
+            if (pendingCustomEmojiId != 0L) {
+                emojiDialog.setSelected(pendingCustomEmojiId);
+            }
+            popup[0] = new org.telegram.ui.SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow(
+                    emojiDialog,
+                    AndroidUtilities.dp(320),
+                    AndroidUtilities.dp(360)
+            );
+            popup[0].showAsDropDown(emojiPickerBtn, -AndroidUtilities.dp(276), 0);
+            popup[0].dimBehind();
         });
         firstNameField.addView(emojiPickerBtn, LayoutHelper.createFrame(44, 44, android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
         firstNameField.editText.setOnEditorActionListener((textView, i, keyEvent) -> {
