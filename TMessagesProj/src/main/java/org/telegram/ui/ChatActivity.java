@@ -22299,7 +22299,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } else if (threadMessageId > 0) {
                     final TLRPC.User user = getMessagesController().getUser(threadMessageId);
-                    avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user))), user.scam, user.fake, user.verified, user.premium, user.emoji_status, animated);
+                    avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(user))), user.scam, user.fake, user.verified, user.premium, resolveTitleEmojiStatus(user), animated);
                 } else {
                     TLRPC.Chat chat = getMessagesController().getChat(-threadMessageId);
                     if (chat == null) chat = currentChat;
@@ -22379,7 +22379,7 @@ public class ChatActivity extends BaseFragment implements
                 // a spam-marked chat shows the SPAM badge instead of the premium star and emoji status
                 final boolean spam = isSpamMarkedDialog();
                 final boolean premium = !spam && getMessagesController().isPremiumUser(currentUser);
-                final TLRPC.EmojiStatus emojiStatus = !spam && !titleEmojiStatusHidden ? currentUser.emoji_status : null;
+                final TLRPC.EmojiStatus emojiStatus = !spam && !titleEmojiStatusHidden ? resolveTitleEmojiStatus(currentUser) : null;
                 if (!TextUtils.isEmpty(currentUser.phone)) {
                     avatarContainer.setTitle(PhoneFormat.getInstance().format("+" + currentUser.phone), currentUser.scam, currentUser.fake, spam, currentUser.verified, premium, emojiStatus, animated);
                 } else {
@@ -22387,11 +22387,24 @@ public class ChatActivity extends BaseFragment implements
                 }
             } else {
                 final boolean spam = isSpamMarkedDialog();
-                avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentUser.scam, currentUser.fake, spam, currentUser.verified, !spam && getMessagesController().isPremiumUser(currentUser), !spam && !titleEmojiStatusHidden && !MessagesController.isSupportUser(currentUser) ? currentUser.emoji_status : null, animated);
+                avatarContainer.setTitle(AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(UserObject.getUserName(currentUser))), currentUser.scam, currentUser.fake, spam, currentUser.verified, !spam && getMessagesController().isPremiumUser(currentUser), !spam && !titleEmojiStatusHidden && !MessagesController.isSupportUser(currentUser) ? resolveTitleEmojiStatus(currentUser) : null, animated);
             }
         }
         setParentActivityTitle(avatarContainer.getTitleTextView().getText());
         updateTitleIcons();
+    }
+
+    private TLRPC.EmojiStatus resolveTitleEmojiStatus(TLRPC.User user) {
+        if (user == null) {
+            return null;
+        }
+        Long customId = user.id != 0 ? app.exteraless.contacts.ContactCustomEmoji.get(user.id) : null;
+        if (customId != null && customId != 0) {
+            TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
+            status.document_id = customId;
+            return status;
+        }
+        return user.emoji_status;
     }
 
     public void updateTopicTitleIcon() {

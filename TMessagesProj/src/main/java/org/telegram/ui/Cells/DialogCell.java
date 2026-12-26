@@ -1648,14 +1648,16 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             drawVerified = !forbidVerified && user.verified;
                             drawBotVerified = !forbidVerified && !UserObject.isUserSelf(user) && user.bot_verification_icon != 0;
                         }
-                        drawPremium = drawScam != DRAW_SCAM_SPAM && MessagesController.getInstance(currentAccount).isPremiumUser(user) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;
+                        Long contactEmojiId = user.id != 0 ? app.exteraless.contacts.ContactCustomEmoji.get(user.id) : null;
+                        boolean hasContactEmoji = contactEmojiId != null && contactEmojiId != 0;
+                        drawPremium = drawScam != DRAW_SCAM_SPAM && (hasContactEmoji || MessagesController.getInstance(currentAccount).isPremiumUser(user)) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;
                         if (drawPremium) {
-                            Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
+                            Long emojiStatusId = hasContactEmoji ? contactEmojiId : UserObject.getEmojiStatusDocumentId(user);
                             emojiStatus.center = LocaleController.isRTL;
-                            if (emojiStatusId != null) {
+                            if (emojiStatusId != null && emojiStatusId != 0) {
                                 nameLayoutEllipsizeByGradient = true;
                                 emojiStatus.set(emojiStatusId, false);
-                                emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(user.emoji_status), false);
+                                emojiStatus.setParticles(!hasContactEmoji && DialogObject.isEmojiStatusCollectible(user.emoji_status), false);
                             } else {
                                 nameLayoutEllipsizeByGradient = true;
                                 emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, false);
@@ -3613,14 +3615,24 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     long dialogBotVerificationIcon = 0;
                     if (user != null) {
                         user = MessagesController.getInstance(currentAccount).getUser(user.id);
-                        Long userEmojiStatusId = user != null ? UserObject.getEmojiStatusDocumentId(user) : null;
-                        if (user != null && userEmojiStatusId != null && userEmojiStatusId != 0) {
+                        Long contactEmojiId = user != null && user.id != 0 ? app.exteraless.contacts.ContactCustomEmoji.get(user.id) : null;
+                        boolean hasContactEmoji = contactEmojiId != null && contactEmojiId != 0;
+                        Long userEmojiStatusId = hasContactEmoji ? contactEmojiId : (user != null ? UserObject.getEmojiStatusDocumentId(user) : null);
+                        boolean shouldDrawPremium = user != null && drawScam != DRAW_SCAM_SPAM && (hasContactEmoji || MessagesController.getInstance(currentAccount).isPremiumUser(user)) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;
+                        if (shouldDrawPremium != drawPremium) {
+                            drawPremium = shouldDrawPremium;
+                            continueUpdate = true;
+                        }
+                        if (drawPremium && userEmojiStatusId != null && userEmojiStatusId != 0) {
                             nameLayoutEllipsizeByGradient = true;
                             emojiStatus.set(userEmojiStatusId, animated);
-                            emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(user.emoji_status), animated);
-                        } else {
+                            emojiStatus.setParticles(!hasContactEmoji && DialogObject.isEmojiStatusCollectible(user.emoji_status), animated);
+                        } else if (drawPremium) {
                             nameLayoutEllipsizeByGradient = true;
                             emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, animated);
+                            emojiStatus.setParticles(false, animated);
+                        } else {
+                            emojiStatus.set((Drawable) null, animated);
                             emojiStatus.setParticles(false, animated);
                         }
                         dialogBotVerificationIcon = DialogObject.getBotVerificationIcon(user);

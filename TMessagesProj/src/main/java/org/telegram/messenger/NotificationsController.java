@@ -5810,7 +5810,7 @@ public class NotificationsController extends BaseController implements Notificat
                             }
                         }
                         if (!setPhoto) {
-                            messagingStyle.addMessage(app.exteraless.notifications.NotificationCustomEmojiHelper.buildMessage(currentAccount, messageObject, message, ((long) messageObject.messageOwner.date) * 1000, person));
+                            messagingStyle.addMessage(message, ((long) messageObject.messageOwner.date) * 1000, person);
                         }
                         if (preview[0] && !waitingForPasscode && messageObject.isVoice()) {
                             List<NotificationCompat.MessagingStyle.Message> messages = messagingStyle.getMessages();
@@ -5841,7 +5841,7 @@ public class NotificationsController extends BaseController implements Notificat
                             }
                         }
                     } else {
-                        messagingStyle.addMessage(app.exteraless.notifications.NotificationCustomEmojiHelper.buildMessage(currentAccount, messageObject, message, ((long) messageObject.messageOwner.date) * 1000, person));
+                        messagingStyle.addMessage(message, ((long) messageObject.messageOwner.date) * 1000, person);
                     }
 
                     if (dialogId == 777000 && messageObject.messageOwner.reply_markup instanceof TLRPC.TL_replyInlineMarkup) {
@@ -6013,14 +6013,7 @@ public class NotificationsController extends BaseController implements Notificat
             if (DialogObject.isEncryptedDialog(dialogId)) {
                 builder.setLocalOnly(true);
             }
-            Bitmap customEmojiLargeIcon = null;
-            if (messageObjects != null && !messageObjects.isEmpty()) {
-                customEmojiLargeIcon = app.exteraless.notifications.NotificationCustomEmojiHelper.maybeBuildLargeIcon(
-                        currentAccount, messageObjects.get(messageObjects.size() - 1));
-            }
-            if (customEmojiLargeIcon != null) {
-                builder.setLargeIcon(customEmojiLargeIcon);
-            } else if (avatarBitmap != null) {
+            if (avatarBitmap != null) {
                 builder.setLargeIcon(avatarBitmap);
             }
 

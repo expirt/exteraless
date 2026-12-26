@@ -16437,7 +16437,9 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             });
-            getMessagesStorage().deletePushMessages(dialogId, ids);
+            if (!app.exteraless.settings.TelegatorFeaturesConfig.isEnabled(app.exteraless.settings.TelegatorFeaturesConfig.KEEP_DELETED_IN_NOTIFICATIONS)) {
+                getMessagesStorage().deletePushMessages(dialogId, ids);
+            }
             ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(dialogId, ids, false, true, 0, 0);
             getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, ids, dialogIds);
         });
@@ -20162,7 +20164,9 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     }
                 }
-                getNotificationsController().removeDeletedMessagesFromNotifications(deletedMessagesFinal, false);
+                if (!app.exteraless.settings.TelegatorFeaturesConfig.isEnabled(app.exteraless.settings.TelegatorFeaturesConfig.KEEP_DELETED_IN_NOTIFICATIONS)) {
+                    getNotificationsController().removeDeletedMessagesFromNotifications(deletedMessagesFinal, false);
+                }
             }
             if (deletedQuickRepliesMessagesFinal != null) {
                 for (int a = 0, size = deletedQuickRepliesMessagesFinal.size(); a < size; a++) {
@@ -20202,7 +20206,9 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     }
                 }
-                getNotificationsController().removeDeletedHisoryFromNotifications(clearHistoryMessagesFinal);
+                if (!app.exteraless.settings.TelegatorFeaturesConfig.isEnabled(app.exteraless.settings.TelegatorFeaturesConfig.KEEP_DELETED_IN_NOTIFICATIONS)) {
+                    getNotificationsController().removeDeletedHisoryFromNotifications(clearHistoryMessagesFinal);
+                }
             }
             if (updateMask != 0) {
                 getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, updateMask);

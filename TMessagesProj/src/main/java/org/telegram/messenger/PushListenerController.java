@@ -434,7 +434,9 @@ public class PushListenerController {
                                 ids.add(Utilities.parseInt(messagesArgs[a]));
                             }
                             deletedMessages.put(-channel_id, ids);
-                            NotificationsController.getInstance(currentAccount).removeDeletedMessagesFromNotifications(deletedMessages, false);
+                            if (!app.exteraless.settings.TelegatorFeaturesConfig.isEnabled(app.exteraless.settings.TelegatorFeaturesConfig.KEEP_DELETED_IN_NOTIFICATIONS)) {
+                                NotificationsController.getInstance(currentAccount).removeDeletedMessagesFromNotifications(deletedMessages, false);
+                            }
 
                             MessagesController.getInstance(currentAccount).deleteMessagesByPush(dialogId, ids, channel_id);
                             if (BuildVars.LOGS_ENABLED) {

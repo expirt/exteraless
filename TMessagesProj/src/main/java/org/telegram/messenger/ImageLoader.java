@@ -4443,18 +4443,6 @@ public class ImageLoader {
     }
 
     public static TLRPC.PhotoSize scaleAndSaveImage(TLRPC.PhotoSize photoSize, Bitmap bitmap, Bitmap.CompressFormat compressFormat, boolean progressive, float maxWidth, float maxHeight, int quality, boolean cache, int minWidth, int minHeight, boolean forceCacheDir) {
-        if (compressFormat == Bitmap.CompressFormat.JPEG) {
-            int customQ = app.exteraless.settings.TelegatorFeaturesConfig.getJpegQuality();
-            if (customQ > 0) {
-                int clamped = Math.min(100, Math.max(1, customQ));
-                float scale = clamped / 100f;
-                quality = clamped;
-                if (clamped < 100) {
-                    maxWidth = Math.max(16f, maxWidth * scale);
-                    maxHeight = Math.max(16f, maxHeight * scale);
-                }
-            }
-        }
         if (bitmap == null) {
             return null;
         }

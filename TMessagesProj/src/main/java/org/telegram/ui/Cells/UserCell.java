@@ -705,9 +705,14 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             botVerification.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
             nameTextView.setLeftDrawable(botVerification);
         }
-        if (currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser) && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
-            if (DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status) != 0) {
-                emojiStatus.set(DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status), false);
+        Long contactEmojiId = currentUser != null && currentUser.id != 0 ? app.exteraless.contacts.ContactCustomEmoji.get(currentUser.id) : null;
+        boolean hasContactEmoji = contactEmojiId != null && contactEmojiId != 0;
+        boolean isPremium = currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser) && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked();
+        if (currentUser != null && (hasContactEmoji || isPremium)) {
+            Long emojiDocIdObj = hasContactEmoji ? contactEmojiId : UserObject.getEmojiStatusDocumentId(currentUser);
+            long emojiDocId = emojiDocIdObj != null ? emojiDocIdObj : 0L;
+            if (emojiDocId != 0) {
+                emojiStatus.set(emojiDocId, false);
                 emojiStatus.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
                 nameTextView.setRightDrawable(emojiStatus);
             } else {

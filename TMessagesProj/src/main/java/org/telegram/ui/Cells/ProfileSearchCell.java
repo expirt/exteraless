@@ -474,7 +474,9 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             nameLockTop = dp(21);
             drawSpam = isSpamMarked(user);
             drawCheck = !drawSpam && user.verified;
-            drawPremium = !drawSpam && !savedMessages && MessagesController.getInstance(currentAccount).isPremiumUser(user);
+            Long contactEmojiId = user.id != 0 ? app.exteraless.contacts.ContactCustomEmoji.get(user.id) : null;
+            boolean hasContactEmoji = contactEmojiId != null && contactEmojiId != 0;
+            drawPremium = !drawSpam && !savedMessages && (hasContactEmoji || MessagesController.getInstance(currentAccount).isPremiumUser(user));
             updateStatus(drawCheck, user, null, false);
             if (drawSpam) {
                 Theme.dialogs_spamDrawable.checkText();
@@ -821,8 +823,11 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         } else if (allowEmojiStatus && verified) {
             statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
             statusDrawable.setColor(null);
-        } else if (allowEmojiStatus && user != null && !savedMessages && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) {
-            statusDrawable.set(DialogObject.getEmojiStatusDocumentId(user.emoji_status), animated);
+        } else if (allowEmojiStatus && user != null && !savedMessages && user.id != 0 && app.exteraless.contacts.ContactCustomEmoji.get(user.id) != null) {
+            statusDrawable.set(app.exteraless.contacts.ContactCustomEmoji.get(user.id), animated);
+            statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+        } else if (allowEmojiStatus && user != null && !savedMessages && UserObject.getEmojiStatusDocumentId(user) != null && UserObject.getEmojiStatusDocumentId(user) != 0) {
+            statusDrawable.set(UserObject.getEmojiStatusDocumentId(user), animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
         } else if (allowEmojiStatus && chat != null && !savedMessages && DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0) {
             statusDrawable.set(DialogObject.getEmojiStatusDocumentId(chat.emoji_status), animated);
