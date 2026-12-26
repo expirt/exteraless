@@ -9,6 +9,7 @@
 package org.telegram.ui.Cells;
 
 import android.content.Context;
+import org.telegram.messenger.ImageReceiver;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
@@ -134,6 +135,13 @@ public abstract class BaseCell extends ViewGroup {
     /** Redraws the cell past the subclass invalidate() guards; spoiler animation ticks rely on it. */
     public void invalidateLite() {
         super.invalidate();
+    }
+
+    // Compat shim for exteraGram plugins (e.g. QuantaPreviewCell) calling drawAvatarWithOnlineStatus
+    protected void drawAvatarWithOnlineStatus(Canvas canvas, ImageReceiver imageReceiver) {
+        if (imageReceiver != null) {
+            imageReceiver.draw(canvas);
+        }
     }
 
     public static class RippleDrawableSafe extends RippleDrawable {
